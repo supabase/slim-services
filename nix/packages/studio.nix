@@ -18,6 +18,11 @@ let
     name = "pnpm";
     version = pnpmVersion;
     hash = hashes.pnpm_tool_hash or lib.fakeHash;
+    nativeHash = hashes.pnpm_native_hash or lib.fakeHash;
+  };
+  # pnpm 12 and newer run a per-platform native binary (see npm-tool.nix).
+  pnpmNativeProbe = lib.optionalAttrs (pnpm.nativeArchive != null) {
+    pnpm_native_hash = pnpm.nativeArchive;
   };
   packageJson = builtins.fromJSON (builtins.readFile (src + "/package.json"));
   turboVersion = packageJson.devDependencies.turbo;
@@ -169,6 +174,9 @@ in
   inherit runtime;
   probeOrder = [
     "pnpm_tool_hash"
+  ]
+  ++ builtins.attrNames pnpmNativeProbe
+  ++ [
     "turbo_tool_hash"
     "pnpm_deps_hash"
   ];
@@ -176,15 +184,17 @@ in
     pnpm_tool_hash = pnpm.archive;
     turbo_tool_hash = turboArchive;
     pnpm_deps_hash = pnpmDeps;
-  };
-  # pnpm_tool_hash and turbo_tool_hash are flat downloads of fixed-version
-  # tarballs from the npm registry, so both are pinnable (by URL, so a
-  # recipe change that moves either to a different URL is never wrongly
+  }
+  // pnpmNativeProbe;
+  # pnpm_tool_hash, pnpm_native_hash, and turbo_tool_hash are flat downloads
+  # of fixed-version tarballs from the npm registry, so all are pinnable (by
+  # URL, so a recipe change that moves any to a different URL is never wrongly
   # blocked). pnpm_deps_hash is pnpm's own dependency-store hash
   # (fetchPnpmDeps), derived by local pnpm tooling rather than fixed by a
   # single upstream artifact; it is not pinnable.
   pinnedProbes = {
     pnpm_tool_hash = pnpm.archive.url;
     turbo_tool_hash = turboArchive.url;
-  };
+  }
+  // builtins.mapAttrs (_: archive: archive.url) pnpmNativeProbe;
 }
