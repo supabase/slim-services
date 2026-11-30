@@ -16,6 +16,12 @@ images are assembled from that exact artifact on the generic Distroless Debian
 - Upstream's production Dockerfile selects Node 22. The build derives that
   major and pnpm `11.13.1` from the checked-out source instead of pinning them
   in this repository.
+- From upstream supabase/supabase#53676 (pnpm `12.21.0`), pnpm ships a native
+  executable in a per-platform `@pnpm/exe.<target>` package instead of a
+  JavaScript entrypoint. `nix/packages/npm-tool.nix` fetches that package for
+  the exact version (`pnpm_native_hash`, glibc on Linux, patched with
+  `autoPatchelf`) and places it beside the `pnpm` tarball's `dist/` payload,
+  as pnpm's own `install.js` does; pnpm 11 sources keep `bin/pnpm.cjs`.
 - Sources from 2026-09-15 (`3bac7165b`) until upstream
   supabase/supabase#53199 declare `ARG STUDIO_FRAMEWORK=next` and build Next.
   After #53199 the Dockerfile declares no `STUDIO_FRAMEWORK` and builds only
