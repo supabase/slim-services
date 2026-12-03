@@ -280,23 +280,34 @@ let
   # The upstream Go module uses the C vips API. Keeping vips as a native
   # nixpkgs dependency gives us the exact 8.16.1 codec/plugin set on each
   # target platform while buildGoModule remains the reproducible source build.
-  imgproxyBin = buildGoModule {
-    pname = "imgproxy";
-    inherit version src;
-    inherit vendorHash;
-    nativeBuildInputs = [ pkgs.pkg-config ];
-    buildInputs = [
-      portableVips
-      pkgs.libunwind
-    ];
-    env.CGO_ENABLED = 1;
-    subPackages = [ "." ];
-    ldflags = [
-      "-s"
-      "-w"
-    ];
-    doCheck = false;
-  };
+  # imgproxy v4 moved its main package from the module root into ./cli
+  # (upstream builds `go build -o imgproxy ./cli`); buildGoModule names the
+  # binary after that directory, so install it under the imgproxy name.
+  cliMain = builtins.pathExists (src + "/cli/main.go");
+  imgproxyBin = buildGoModule (
+    {
+      pname = "imgproxy";
+      inherit version src;
+      inherit vendorHash;
+      nativeBuildInputs = [ pkgs.pkg-config ];
+      buildInputs = [
+        portableVips
+        pkgs.libunwind
+      ];
+      env.CGO_ENABLED = 1;
+      subPackages = [ (if cliMain then "cli" else ".") ];
+      ldflags = [
+        "-s"
+        "-w"
+      ];
+      doCheck = false;
+    }
+    // lib.optionalAttrs cliMain {
+      postInstall = ''
+        mv $out/bin/cli $out/bin/imgproxy
+      '';
+    }
+  );
 
   rootfs = pkgs.stdenv.mkDerivation {
     pname = "imgproxy-portable";
