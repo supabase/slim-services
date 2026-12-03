@@ -26,5 +26,23 @@ with open(path, "w", encoding="utf-8") as stream:
     json.dump({"service": "imgproxy", "version": version, "source": source,
                "sourceRepository": "/".join(parts[:2]), "hashes": {}}, stream)
 PY
-vendor_hash="$(nix_probe_hash "$release_dir" "$(nix_system_for "$(host_os)" "$(target_arch)")" vendorHash)"
-printf '{"vendorHash":"%s"}\n' "$vendor_hash"
+# vendorHash is platform-independent and locked once here. A release that
+# builds with the official Go toolchain probes that per-platform archive
+# first (the build job re-probes it for each target); the vendor probe cannot
+# resolve before its toolchain does.
+system="$(nix_system_for "$(host_os)" "$(target_arch)")"
+probe_keys="$(nix_release eval "$release_dir" "legacyPackages.$system.probeOrder" --json)"
+while IFS= read -r hash_key; do
+  [[ -n "$hash_key" ]] || continue
+  resolved="$(nix_probe_hash "$release_dir" "$system" "$hash_key")"
+  python3 - "$release_dir/release.json" "$hash_key" "$resolved" <<'PYHASH'
+import json, sys
+path, key, value = sys.argv[1:]
+with open(path, encoding="utf-8") as stream:
+    release = json.load(stream)
+release["hashes"][key] = value
+with open(path, "w", encoding="utf-8") as stream:
+    json.dump(release, stream)
+PYHASH
+done < <(python3 -c 'import json,sys; print("\n".join(json.loads(sys.argv[1])))' "$probe_keys")
+python3 -c 'import json,sys; print(json.dumps({"vendorHash": json.load(open(sys.argv[1]))["hashes"]["vendorHash"]}))' "$release_dir/release.json"
