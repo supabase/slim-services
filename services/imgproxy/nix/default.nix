@@ -293,6 +293,14 @@ let
       buildInputs = [
         portableVips
         pkgs.libunwind
+      ]
+      # Official Go 1.27 objects target macOS 13 and its crypto/x509 links
+      # Security symbols (SecTrustCopyCertificateChain) that nixpkgs' default
+      # 11.3 SDK lacks. Link against a newer SDK and declare Go's own floor,
+      # still within the repository's macOS floor policy.
+      ++ lib.optionals (useOfficialGo && pkgs.stdenv.isDarwin) [
+        pkgs.apple-sdk_14
+        (pkgs.darwinMinVersionHook "13.0")
       ];
       env.CGO_ENABLED = 1;
       subPackages = [ (if cliMain then "cli" else ".") ];
