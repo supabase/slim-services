@@ -5,6 +5,7 @@
   sourceCommit,
   sourceHash,
   vendorHash,
+  goToolchainHash,
 }:
 let
   lib = pkgs.lib;
@@ -247,10 +248,28 @@ let
     hash = sourceHash;
   };
 
+  # Build with the pinned nixpkgs Go whenever it satisfies the release's
+  # go.mod minimum, so already-published releases keep their exact toolchain.
+  # A release that requires a newer Go than nixpkgs ships (v4.0.26 declares
+  # go 1.27.4) builds with the official go.dev toolchain go.mod declares,
+  # whose per-platform archive hash is probed and pinned like Auth's.
+  goToolchain = import ../../../nix/go-toolchain.nix {
+    inherit pkgs src;
+    service = "imgproxy";
+    hash = goToolchainHash;
+    cgoEnabled = true;
+  };
+  useOfficialGo = !(lib.versionAtLeast pkgs.go.version goToolchain.required);
+  buildGoModule =
+    if useOfficialGo then
+      pkgs.buildGoModule.override { inherit (goToolchain) go; }
+    else
+      pkgs.buildGoModule;
+
   # This probe exposes buildGoModule's own fixed-output vendor derivation. A
   # source-lock hook can build -A goModules with fakeHash to discover the
   # current vendor hash without evaluating/building libvips or the rootfs.
-  goModulesProbe = pkgs.buildGoModule {
+  goModulesProbe = buildGoModule {
     pname = "imgproxy-go-modules-probe";
     inherit version src;
     vendorHash = lib.fakeHash;
@@ -261,23 +280,42 @@ let
   # The upstream Go module uses the C vips API. Keeping vips as a native
   # nixpkgs dependency gives us the exact 8.16.1 codec/plugin set on each
   # target platform while buildGoModule remains the reproducible source build.
-  imgproxyBin = pkgs.buildGoModule {
-    pname = "imgproxy";
-    inherit version src;
-    inherit vendorHash;
-    nativeBuildInputs = [ pkgs.pkg-config ];
-    buildInputs = [
-      portableVips
-      pkgs.libunwind
-    ];
-    env.CGO_ENABLED = 1;
-    subPackages = [ "." ];
-    ldflags = [
-      "-s"
-      "-w"
-    ];
-    doCheck = false;
-  };
+  # imgproxy v4 moved its main package from the module root into ./cli
+  # (upstream builds `go build -o imgproxy ./cli`); buildGoModule names the
+  # binary after that directory, so install it under the imgproxy name.
+  cliMain = builtins.pathExists (src + "/cli/main.go");
+  imgproxyBin = buildGoModule (
+    {
+      pname = "imgproxy";
+      inherit version src;
+      inherit vendorHash;
+      nativeBuildInputs = [ pkgs.pkg-config ];
+      buildInputs = [
+        portableVips
+        pkgs.libunwind
+      ]
+      # Official Go 1.27 objects target macOS 13 and its crypto/x509 links
+      # Security symbols (SecTrustCopyCertificateChain) that nixpkgs' default
+      # 11.3 SDK lacks. Link against a newer SDK and declare Go's own floor,
+      # still within the repository's macOS floor policy.
+      ++ lib.optionals (useOfficialGo && pkgs.stdenv.isDarwin) [
+        pkgs.apple-sdk_14
+        (pkgs.darwinMinVersionHook "13.0")
+      ];
+      env.CGO_ENABLED = 1;
+      subPackages = [ (if cliMain then "cli" else ".") ];
+      ldflags = [
+        "-s"
+        "-w"
+      ];
+      doCheck = false;
+    }
+    // lib.optionalAttrs cliMain {
+      postInstall = ''
+        mv $out/bin/cli $out/bin/imgproxy
+      '';
+    }
+  );
 
   rootfs = pkgs.stdenv.mkDerivation {
     pname = "imgproxy-portable";
@@ -538,4 +576,11 @@ in
 {
   inherit goModules;
   imgproxy = rootfs;
+  probeOrder = lib.optional useOfficialGo "go_toolchain_hash" ++ [ "vendorHash" ];
+  dependencyProbes = {
+    vendorHash = goModules;
+  }
+  // lib.optionalAttrs useOfficialGo { go_toolchain_hash = goToolchain.archive; };
+  # The go.dev archive's bytes are fixed by its exact version/OS/arch URL.
+  pinnedProbes = lib.optionalAttrs useOfficialGo { go_toolchain_hash = goToolchain.archive.url; };
 }

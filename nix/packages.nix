@@ -210,6 +210,7 @@ let
         sourceCommit = releaseData.source.commit;
         sourceHash = releaseData.source.fetch_from_github_hash;
         vendorHash = releaseHashes.vendorHash or releaseData.source.vendorHash or pkgs.lib.fakeHash;
+        goToolchainHash = releaseHashes.go_toolchain_hash or pkgs.lib.fakeHash;
       };
       postgresMajor =
         let
@@ -424,7 +425,7 @@ let
         else if releaseService == "postgres" then
           { }
         else if releaseService == "imgproxy" then
-          { vendorHash = imgproxySet.goModules; }
+          imgproxySet.dependencyProbes
         else
           { };
       probeOrder =
@@ -445,7 +446,7 @@ let
             "cargo_hash"
           ]
         else if releaseService == "imgproxy" then
-          [ "vendorHash" ]
+          imgproxySet.probeOrder
         else if releaseService == "auth" then
           authSet.probeOrder
         else if releaseService == "pgmeta" then
@@ -492,7 +493,7 @@ let
             v8_binding_hash = edgeRuntime.passthru.fixedOutputs.v8Binding.url;
           }
         else if releaseService == "imgproxy" then
-          { }
+          imgproxySet.pinnedProbes
         else if releaseService == "auth" then
           authSet.pinnedProbes
         else if releaseService == "pgmeta" then
