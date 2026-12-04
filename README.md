@@ -79,7 +79,7 @@ unavailable on Docker Hub.
 | Auth | `v2.199.0` | `28.0 MiB` | `12.7 MiB` | `54.6%` | `10.4 MiB` | `0.58%` | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.199.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.186.0` | `117.4 MiB` | `24.6 MiB` | `79.1%` | `187.9 MiB` | `0.20%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.186.0-r0) · [report](services/realtime/REPORT.md) |
 | Storage | `v1.104.2` | `242.3 MiB` | `60.0 MiB` | `75.2%` | `226.1 MiB` | `3.44%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.104.2-r0) · [report](services/storage/REPORT.md) |
-| Edge Runtime | `v1.80.0` (no-AI) | `352.2 MiB` | `46.2 MiB` | `86.9%` | `18.8 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.80.0-r0) · [report](services/edge-runtime/REPORT.md) |
+| Edge Runtime | `v1.81.0` (no-AI) | `352.2 MiB` | `46.2 MiB` | `86.9%` | `19.4 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.81.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.11.30-sha-2135b29` | `306.5 MiB` | `91.1 MiB` | `70.3%` | `245.3 MiB` | `4.58%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.11.30-sha-2135b29-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.56.0` | `136.7 MiB` | `57.8 MiB` | `57.7%` | `518.3 MiB` | `0.41%` | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.0` | `108.8 MiB` | `58.8 MiB` | `46.0%` | `118.5 MiB` | `3.96%` | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.0-r0) · [report](services/pgmeta/REPORT.md) |
@@ -130,7 +130,7 @@ define the runtime floor.
 | Auth | `v2.199.0` | `9.9 MiB` | `35.5 MiB` | `30.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.199.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.186.0` | `12.3 MiB` | `50.2 MiB` | `245.3 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.186.0-r0) · [report](services/realtime/REPORT.md) |
 | Storage | `v1.104.2` | `40.7 MiB` | `173.1 MiB` | `284.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.104.2-r0) · [report](services/storage/REPORT.md) |
-| Edge Runtime | `v1.80.0` | `40.0 MiB` | `161.7 MiB` | `57.2 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.80.0-r0) · [report](services/edge-runtime/REPORT.md) |
+| Edge Runtime | `v1.81.0` | `40.0 MiB` | `161.7 MiB` | `58.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.81.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.11.30-sha-2135b29` | `66.1 MiB` | `290.6 MiB` | `354.9 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.11.30-sha-2135b29-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.56.0` | `35.0 MiB` | `146.7 MiB` | `521.3 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.0` | `40.4 MiB` | `186.1 MiB` | `166.6 MiB` | `0.20%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.0-r0) · [report](services/pgmeta/REPORT.md) |
