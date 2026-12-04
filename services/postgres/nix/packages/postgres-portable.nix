@@ -17,7 +17,11 @@
 }:
 assert psql_cli != null || psql_17_cli != null;
 let
-  configDir = "${upstream}/nix/packages/cli-config";
+  # Bundle entrypoint scripts. supabase/postgres used to ship these under
+  # nix/packages/cli-config (removed with its CLI variant); slim-services owns
+  # them now, already carrying the pwfile bootstrap, the shared-config hook and
+  # the env-resolved bash shebang this bundle needs.
+  cliScripts = ./cli;
   dockerfile =
     if postgres_major == "orioledb-17" then
       if builtins.pathExists "${upstream}/Dockerfile-orioledb-17" then
@@ -79,16 +83,15 @@ let
     name: name != "recurseForDerivations" && !(lib.hasSuffix "-pkgs" name)
   ) (builtins.attrNames selectedCli.exts);
 
-  # slim-services overlay — shared config recipe. Upstream's hand-written CLI
-  # template (nix/packages/cli-config/) drifted from the docker.io image's
-  # real configuration (ansible/files/), which produced a stream of parity
-  # bugs (empty supautils allowlist, missing extension custom scripts,
-  # missing conf.d, no replication slots, libc-C collation…). Instead of
-  # patching each gap, the bundle now consumes the SAME files the docker.io
-  # image is built from, with the SAME edits Dockerfile-supabase applies,
-  # so the two cannot drift; nix/packages/local-dev.conf is the single,
-  # complete list of deliberate divergences. Drop this once upstream's
-  # cli-config assembles from ansible/files/ itself.
+  # Shared config recipe. Upstream's former hand-written CLI template
+  # (nix/packages/cli-config/) drifted from the docker.io image's real
+  # configuration (ansible/files/), which produced a stream of parity bugs
+  # (empty supautils allowlist, missing extension custom scripts, missing
+  # conf.d, no replication slots, libc-C collation…). The bundle therefore
+  # consumes the SAME files the docker.io image is built from, with the SAME
+  # edits Dockerfile-supabase applies, so the two cannot drift;
+  # nix/packages/local-dev.conf is the single, complete list of deliberate
+  # divergences.
   ansibleConfig = "${upstream}/ansible/files/postgresql_config";
   supautilsConf = "${upstream}/ansible/files/postgresql_config/supautils.conf.j2";
   extensionCustomScripts = "${upstream}/ansible/files/postgresql_extension_custom_scripts";
@@ -138,9 +141,8 @@ let
 
   configBundle = stdenv.mkDerivation {
     name = "cli-config-bundle";
-    src = configDir;
+    dontUnpack = true;
     dontPatchShebangs = true;
-    nativeBuildInputs = [ pkgs.patch ];
     installPhase = ''
       mkdir -p $out/share/supabase-cli/config/conf.d
       mkdir -p $out/share/supabase-cli/bin
@@ -295,41 +297,14 @@ let
       # /etc/postgresql-custom/extension-custom-scripts.
       cp -R ${extensionCustomScripts}/. $out/share/supabase-cli/extension-custom-scripts/
 
-      cp pgsodium_getkey.sh $cfg/
+      install -m 0755 ${cliScripts}/pgsodium_getkey.sh $cfg/pgsodium_getkey.sh
       install -m 0644 ${stageSharedConfig} $out/share/supabase-cli/bin/stage-shared-config.sh
-      cp supabase-postgres-init.sh $out/share/supabase-cli/bin/
-      chmod +x $cfg/pgsodium_getkey.sh
-      chmod +x $out/share/supabase-cli/bin/supabase-postgres-init.sh
-
-      # NixOS hosts have no /bin/bash; resolve bash from PATH instead.
-      substituteInPlace $cfg/pgsodium_getkey.sh \
-        $out/share/supabase-cli/bin/supabase-postgres-init.sh \
-        --replace-fail '#!/bin/bash' '#!/usr/bin/env bash'
-
-      # Patch the init script (the pwfile replacement is anchored to the
-      # pinned upstream script; locale arguments follow the selected
-      # Dockerfile's feature-detected initdb contract):
-      #  1. source stage-shared-config.sh after the config templates are
-      #     copied into PGDATA;
-      #  2. initdb with the selected upstream Dockerfile's locale contract and
-      #     a temporary password file. The source shape is asserted below.
       init=$out/share/supabase-cli/bin/supabase-postgres-init.sh
-      ${pkgs.patch}/bin/patch "$init" < ${./postgres-init-pwfile.patch}
+      install -m 0755 ${cliScripts}/supabase-postgres-init.sh $init
+
+      # initdb follows the selected upstream Dockerfile's locale contract.
       substituteInPlace "$init" \
         --replace-fail '@INITDB_ARGS@' ${lib.escapeShellArg (lib.escapeShellArgs initdbArgs)}
-      sed -i \
-        -e '/pg_ident.conf.template/a\	. "$BUNDLE_DIR/share/supabase-cli/bin/stage-shared-config.sh"' \
-        $init
-      for want in "stage-shared-config.sh" "--pwfile="; do
-        grep -q -- "$want" $init || {
-          echo "init-script patch anchor missing: $want" >&2
-          exit 1
-        }
-      done
-      if grep -q "postgres_setup_password\|--single.*ALTER USER" $init; then
-        echo "init script still boots PostgreSQL for the bootstrap password" >&2
-        exit 1
-      fi
       bash -n $init
     '';
   };

@@ -264,8 +264,7 @@ preload set replaces the minimal one (a few MB RSS), and fresh databases are
 ICU en_US.UTF-8 like production instead of libc C. The image smoke verifies
 the recipe live (conf.d, replication slots, loopback trust, ICU provider,
 custom-script grants via non-superuser creates of pg_cron/vault, pgaudit +
-pg_tle creates); the host smoke asserts the shipped files. Drop the overlay
-once upstream's `cli-config` assembles from `ansible/files/` itself.
+pg_tle creates); the host smoke asserts the shipped files.
 
 ## CLI Image-Gap Closure (2026-08)
 
@@ -312,3 +311,33 @@ initdb, migrations) is compared against the right baseline automatically.
 The subsumed hardcoded checks are gone; behavioral contracts (role-only
 dump pipeline, non-superuser CREATE EXTENSION, replication slot,
 passwordless loopback) stay.
+
+## Repo-owned CLI server build and entrypoint scripts (2026-12)
+
+supabase/postgres#2757 removes the CLI variant this artifact used to borrow
+from: the `portable` argument of `nix/postgresql/generic.nix` and
+`nix/packages/cli-config/`. Both now live here, so new upstream tags keep
+building:
+
+- `makePortablePostgresql` in `nix/packages/postgres.nix` applies the three
+  edits `portable = true` made, as an `overrideAttrs` on the stock server:
+  drop `--with-system-tzdata` (PostgreSQL installs its own timezone
+  database), drop `locale-binary-path.patch`, and drop the glibc initdb
+  `PATH` wrapper. Upstream's `withPackages` closes over the package as first
+  called and cannot see an `overrideAttrs` result, so `withPortablePackages`
+  mirrors upstream's `postgresqlWithPackages` for the CLI server
+  environment. On sources that still carry the argument, the resulting
+  server and environment derivations are identical to the old
+  `override { portable = true; }` ones. Extensions keep building against
+  the stock server, as before.
+- `nix/packages/cli/` holds `pgsodium_getkey.sh` and
+  `supabase-postgres-init.sh`. They were byte-identical in every backlog tag
+  from 15.14.1.177 to develop, and are vendored with the edits the bundle
+  previously applied at build time (pwfile bootstrap, `stage-shared-config.sh`
+  hook, `#!/usr/bin/env bash`). Only the Dockerfile-derived initdb locale
+  arguments (`@INITDB_ARGS@`) are still substituted per source.
+- #2757 also drops pg_net's darwin-only `curlAppleIconv`, so pg_net's curl
+  now reaches GNU libiconv through libidn2/libpsl on darwin. The bundle
+  already ships GNU libiconv as `libgnuiconv.2.dylib` and routes every
+  `_libiconv` importer to it, so no extra handling is needed.
+
