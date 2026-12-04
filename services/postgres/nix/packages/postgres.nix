@@ -82,6 +82,68 @@ let
       base = postgresqlPackages."postgresql_${version}";
     in
     if latestOnly then base.override { systemdSupport = false; } else base;
+
+  # Relocatable PostgreSQL server for the CLI bundle: no /nix/store tzdata
+  # (PostgreSQL's own timezone database is installed instead), no locale
+  # binary path baked in, and no initdb PATH wrapper. This is exactly what
+  # supabase/postgres's former `portable = true` argument switched off in
+  # nix/postgresql/generic.nix; that argument was removed with its CLI
+  # variant, so the same three edits are applied here. Equivalent derivation
+  # on sources that still have the argument.
+  makePortablePostgresql =
+    base:
+    base.overrideAttrs (old: {
+      configureFlags = builtins.filter (
+        flag: !(lib.hasPrefix "--with-system-tzdata=" flag)
+      ) old.configureFlags;
+      patches = builtins.filter (
+        patch:
+        (if lib.isDerivation patch then patch.name else baseNameOf patch) != "locale-binary-path.patch"
+      ) old.patches;
+      postFixup =
+        let
+          isInitdbWrap =
+            line:
+            lib.hasInfix "wrapProgram $out/bin/initdb" line
+            || lib.hasInfix "initdb needs access to \"locale\" command" line;
+          rest = builtins.filter (line: !(isInitdbWrap line)) (lib.splitString "\n" (old.postFixup or ""));
+        in
+        if lib.all (line: lib.trim line == "") rest then "" else lib.concatStringsSep "\n" rest;
+    });
+
+  # Mirrors upstream's postgresqlWithPackages (nix/postgresql/generic.nix).
+  # Upstream's passthru.withPackages closes over the package as originally
+  # called, so it cannot see an overrideAttrs result; the CLI bundle builds
+  # its server environment here instead.
+  withPortablePackages =
+    postgresql: extensions:
+    pkgs.buildEnv {
+      name = "postgresql-and-plugins-${postgresql.version}";
+      paths = extensions ++ [
+        postgresql
+        postgresql.lib
+      ];
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      pathsToLink = [
+        "/"
+        "/bin"
+      ];
+      postBuild = ''
+        mkdir -p $out/bin
+        rm $out/bin/{pg_config,postgres,pg_ctl}
+        cp --target-directory=$out/bin ${postgresql}/bin/{postgres,pg_config,pg_ctl}
+        wrapProgram $out/bin/postgres --set NIX_PGLIBDIR $out/lib
+      '';
+      passthru = {
+        inherit (postgresql)
+          version
+          revision
+          patchset
+          psqlSchema
+          isOrioleDB
+          ;
+      };
+    };
   # Create a 'receipt' file for a given postgresql package. This is a way
   # of adding a bit of metadata to the package, which can be used by other
   # tools to inspect what the contents of the install are: the PSQL
@@ -249,19 +311,20 @@ let
       latestOnly ? false,
     }:
     let
-      # For CLI variant, override PostgreSQL to be portable (no hardcoded /nix/store paths)
-      postgresql =
-        let
-          base = getPostgresqlPackage version latestOnly;
-        in
-        if variant == "cli" then base.override { portable = true; } else base;
+      # Extensions build against the stock server; only the CLI variant's
+      # server binaries are relocatable.
+      postgresql = getPostgresqlPackage version latestOnly;
       postgres-pkgs = makeOurPostgresPkgs version { inherit variant latestOnly; };
       ourExts = map (ext: {
         name = ext.name;
         version = ext.version;
       }) postgres-pkgs;
 
-      pgbin = postgresql.withPackages (_ps: postgres-pkgs);
+      pgbin =
+        if variant == "cli" then
+          withPortablePackages (makePortablePostgresql postgresql) postgres-pkgs
+        else
+          postgresql.withPackages (_ps: postgres-pkgs);
 
       # For slim packages, include minimal glibc locales for initdb locale support
       extraPaths = lib.optionals (latestOnly && pkgs.stdenv.isLinux) [
@@ -329,10 +392,8 @@ let
     };
   };
 
-  # PG15 portable output is added by this overlay. The pinned source's
-  # default package module already exports psql_17_cli_portable; because
-  # this overlay replaces its postgres-portable.nix, both major paths use
-  # the same matched-loader/glibc fixup.
+  # Portable outputs for every major are built from this repository's
+  # postgres-portable.nix (nix/packages.nix selects the release's major).
   portablePackages = {
     psql_15_cli_portable = pkgs.callPackage ./postgres-portable.nix {
       inherit upstream portablePostgres;
