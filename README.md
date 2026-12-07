@@ -10,7 +10,7 @@ This repo asks a simple question, on three axes:
 
 <!-- generated:release-summary:begin -->
 For the latest published Linux ARM64 release set (12 rows), upstream images
-total **2548.3 MiB** compressed; the slim set totals **758.1 MiB** (**70.3%**
+total **2548.3 MiB** compressed; the slim set totals **757.8 MiB** (**70.3%**
 smaller — exact numbers below). Every published service also has measured
 steady-state RSS and idle-CPU numbers. These isolated service smoke
 measurements do not establish complete Dockerless CLI-stack behavior or a
@@ -80,7 +80,7 @@ unavailable on Docker Hub.
 | Realtime | `v2.186.2` | `117.4 MiB` | `24.6 MiB` | `79.1%` | `188.5 MiB` | `0.19%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.186.2-r0) · [report](services/realtime/REPORT.md) |
 | Storage | `v1.104.3` | `242.5 MiB` | `60.0 MiB` | `75.3%` | `225.9 MiB` | `3.40%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.104.3-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.81.0` (no-AI) | `352.2 MiB` | `46.2 MiB` | `86.9%` | `19.4 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.81.0-r0) · [report](services/edge-runtime/REPORT.md) |
-| Studio | `2026.11.30-sha-2135b29` | `306.5 MiB` | `91.1 MiB` | `70.3%` | `245.3 MiB` | `4.58%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.11.30-sha-2135b29-r0) · [report](services/studio/REPORT.md) |
+| Studio | `2026.12.07-sha-9140cc7` | `306.5 MiB` | `90.8 MiB` | `70.4%` | `262.2 MiB` | `3.15%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.07-sha-9140cc7-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.56.0` | `136.7 MiB` | `57.8 MiB` | `57.7%` | `518.3 MiB` | `0.41%` | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.0` | `108.8 MiB` | `58.8 MiB` | `46.0%` | `118.5 MiB` | `3.96%` | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.0-r0) · [report](services/pgmeta/REPORT.md) |
 | Pooler | `v2.10.3` | `289.4 MiB`* | `36.0 MiB` | `87.6%`* | `165.0 MiB` | `0.05%` | [release](https://github.com/supabase/slim-services/releases/tag/pooler-v2.10.3-r0) · [report](services/pooler/REPORT.md) |
@@ -131,7 +131,7 @@ define the runtime floor.
 | Realtime | `v2.186.2` | `12.3 MiB` | `50.2 MiB` | `245.2 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.186.2-r0) · [report](services/realtime/REPORT.md) |
 | Storage | `v1.104.3` | `40.7 MiB` | `173.1 MiB` | `273.0 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.104.3-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.81.0` | `40.0 MiB` | `161.7 MiB` | `58.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.81.0-r0) · [report](services/edge-runtime/REPORT.md) |
-| Studio | `2026.11.30-sha-2135b29` | `66.1 MiB` | `290.6 MiB` | `354.9 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.11.30-sha-2135b29-r0) · [report](services/studio/REPORT.md) |
+| Studio | `2026.12.07-sha-9140cc7` | `65.8 MiB` | `289.3 MiB` | `375.9 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.07-sha-9140cc7-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.56.0` | `35.0 MiB` | `146.7 MiB` | `521.3 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.0` | `40.4 MiB` | `186.1 MiB` | `166.6 MiB` | `0.20%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.0-r0) · [report](services/pgmeta/REPORT.md) |
 | Pooler | `v2.10.3` | `23.9 MiB` | `53.5 MiB` | `200.1 MiB` | `0.07%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pooler-v2.10.3-r0) · [report](services/pooler/REPORT.md) |
