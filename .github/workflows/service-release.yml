@@ -878,9 +878,13 @@ jobs:
 
   publish-natives:
     name: publish ${{ inputs.service }} native OCI artifacts
+    # Runs after publish-image rather than beside it: both write to the same
+    # GHCR package, and concurrent writes there have failed the image push
+    # with "unknown blob" (storage v1.104.4, pooler v2.10.4).
     needs:
       - plan
       - build
+      - publish-image
     if: needs.plan.outputs.publish == 'true'
     continue-on-error: true
     runs-on: ubuntu-24.04
