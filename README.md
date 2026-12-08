@@ -10,7 +10,7 @@ This repo asks a simple question, on three axes:
 
 <!-- generated:release-summary:begin -->
 For the latest published Linux ARM64 release set (12 rows), upstream images
-total **2546.5 MiB** compressed; the slim set totals **759.4 MiB** (**70.2%**
+total **2522.9 MiB** compressed; the slim set totals **759.1 MiB** (**69.9%**
 smaller — exact numbers below). Every published service also has measured
 steady-state RSS and idle-CPU numbers. These isolated service smoke
 measurements do not establish complete Dockerless CLI-stack behavior or a
@@ -78,7 +78,7 @@ unavailable on Docker Hub.
 | PostgREST | `v16.7` | `19.5 MiB` | `6.8 MiB` | `65.2%` | `9.0 MiB` | `0.03%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.7-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.199.0` | `28.0 MiB` | `12.7 MiB` | `54.6%` | `10.4 MiB` | `0.58%` | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.199.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.188.0` | `117.4 MiB` | `24.6 MiB` | `79.1%` | `188.5 MiB` | `0.21%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.188.0-r0) · [report](services/realtime/REPORT.md) |
-| Storage | `v1.104.7` | `240.7 MiB` | `60.0 MiB` | `75.1%` | `224.0 MiB` | `3.37%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.104.7-r0) · [report](services/storage/REPORT.md) |
+| Storage | `v1.105.1` | `217.1 MiB` | `59.7 MiB` | `72.5%` | `197.4 MiB` | `3.54%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.105.1-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.81.0` (no-AI) | `352.2 MiB` | `46.2 MiB` | `86.9%` | `19.4 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.81.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.07-sha-9140cc7` | `306.5 MiB` | `90.8 MiB` | `70.4%` | `262.2 MiB` | `3.15%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.07-sha-9140cc7-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.56.0` | `136.7 MiB` | `57.8 MiB` | `57.7%` | `518.3 MiB` | `0.41%` | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
@@ -129,7 +129,7 @@ define the runtime floor.
 | PostgREST | `v16.7` | `14.5 MiB` | `77.9 MiB` | `57.8 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.7-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.199.0` | `9.9 MiB` | `35.5 MiB` | `30.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.199.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.188.0` | `12.3 MiB` | `50.2 MiB` | `227.9 MiB` | `0.07%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.188.0-r0) · [report](services/realtime/REPORT.md) |
-| Storage | `v1.104.7` | `40.7 MiB` | `173.1 MiB` | `279.3 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.104.7-r0) · [report](services/storage/REPORT.md) |
+| Storage | `v1.105.1` | `40.7 MiB` | `171.2 MiB` | `273.8 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.105.1-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.81.0` | `40.0 MiB` | `161.7 MiB` | `58.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.81.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.07-sha-9140cc7` | `65.8 MiB` | `289.3 MiB` | `375.9 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.07-sha-9140cc7-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.56.0` | `35.0 MiB` | `146.7 MiB` | `521.3 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
