@@ -3,11 +3,20 @@ name: Service validation
 # Builds, audits, and smokes the services a pull request (or merge-queue
 # group) affects on every supported target, through the same
 # service-release.yml path that publishes, with validation_only=true.
-# scripts/select-service-validation.sh maps the changed paths to services and
-# picks each service's versions from the release policy: the release floor
-# and the newest unpublished backlog version (AGENTS.md, release-backlog
-# compatibility). The `service validation` job is the stable required check;
-# it passes when nothing relevant changed.
+# scripts/select-service-validation.sh decides what a change can affect and
+# picks versions from the release policy through the release poller: the
+# release floor and the newest unpublished backlog version of each selected
+# service (AGENTS.md, release-backlog compatibility). By path:
+#   - a service's own files and registry entry: that service, fully;
+#   - the release workflows and plan scripts every release runs: a canary set
+#     of services at their newest version only;
+#   - Nix inputs (nix/**, the flake, scripts read only through Nix): the
+#     service versions whose Nix derivations differ from the base revision's,
+#     found by evaluating (not building) them;
+#   - a script only some recipe backends run: the services whose recipe uses it;
+#   - anything unclassified, or any classification error: every service.
+# The `service validation` job is the stable required check; it passes when
+# nothing relevant changed.
 "on":
   pull_request:
   merge_group:
@@ -23,24 +32,31 @@ jobs:
   select:
     name: select services
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Selection normally takes a minute. A change to a Nix input also
+    # evaluates the derivations of every service version it might affect: the
+    # imgproxy snapshot is planned with Nix (studio's source ref comes from
+    # Docker Hub provenance), and a cold evaluation of a Node or Rust service
+    # builds its fixed-output dependency inputs (studio about 5 minutes,
+    # edge-runtime about 10 minutes).
+    timeout-minutes: 45
     outputs:
       count: ${{ steps.select.outputs.count }}
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
+      # Depth 2 holds the base revision's tree too: a pull request checks out
+      # the test merge commit, whose first parent is the base branch tip, and
+      # the merge group's base commit is fetched below.
       - name: Checkout without persisted credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
 
-      - name: Select services and versions
-        id: select
+      - name: Resolve the base revision
+        id: base
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
@@ -52,7 +68,70 @@ jobs:
             # is the base branch tip it was merged onto.
             base="$(git rev-parse HEAD^1)"
           fi
-          matrix="$(scripts/select-service-validation.sh "$base" HEAD)"
+          printf 'sha=%s\n' "$base" >> "$GITHUB_OUTPUT"
+
+      # Nix and regctl cost about a minute and only the derivation comparison
+      # (and the external release planning it does for imgproxy) uses them, so
+      # a cheap detection step, which reads the changed paths with the same
+      # classifier the selection uses, gates the setup below.
+      - name: Detect Nix derivation inputs
+        id: nix
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: |
+          set -euo pipefail
+          printf 'needed=%s\n' "$(scripts/select-service-validation.sh --needs-nix "$BASE_SHA" HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Install pinned regctl for external release planning
+        if: steps.nix.outputs.needed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          regctl_version="v0.11.5"
+          expected_sha256="c93aa7638749f5aaac1a8e01787321889c78f0101809bb2880343478d0ba0467"
+          curl -fsSL \
+            "https://github.com/regclient/regclient/releases/download/${regctl_version}/regctl-linux-amd64" \
+            -o "$RUNNER_TEMP/regctl"
+          actual_sha256="$(sha256sum "$RUNNER_TEMP/regctl" | cut -d' ' -f1)"
+          [[ "$actual_sha256" == "$expected_sha256" ]] || {
+            printf 'regctl checksum mismatch: expected %s, got %s\n' "$expected_sha256" "$actual_sha256" >&2
+            exit 1
+          }
+          chmod +x "$RUNNER_TEMP/regctl"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Install Nix
+        if: steps.nix.outputs.needed == 'true'
+        uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+        with:
+          # Nix never retries a substituter connect/read timeout (curl 28 is not
+          # classified transient) and, without fallback, rethrows it as a fatal
+          # build error. fallback logs it and builds the path locally instead;
+          # outputs are still content- or signature-checked either way.
+          nix_conf: |
+            max-jobs = auto
+            fallback = true
+
+      - name: Restore/save Nix store cache
+        if: steps.nix.outputs.needed == 'true'
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+        with:
+          primary-key: select-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: |
+            select-
+          gc-max-store-size-linux: 8G
+
+      - name: Select services and versions
+        id: select
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          matrix="$(scripts/select-service-validation.sh "$BASE_SHA" HEAD)"
           count="$(jq '.include | length' <<< "$matrix")"
           {
             printf 'matrix=%s\n' "$matrix"
