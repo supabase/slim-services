@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "rolldown": "1.0.0-rc.17"
+    "rolldown": "1.4.0"
   }
 }
