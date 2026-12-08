@@ -125,6 +125,7 @@ let
         upstreamDockerfile = builtins.readFile "${requireReleaseSource}/Dockerfile";
         portableBeam = ../nix/portable-beam;
         mixDepsHash = hash "mix_deps_hash";
+        otpSourceHash = hash "otp_source_hash";
       };
       realtimeSet = import ../services/realtime/nix/default.nix beamArgs;
       analyticsSet = import ../services/analytics/nix/default.nix (
@@ -397,15 +398,22 @@ let
             '';
       probes =
         if releaseService == "realtime" then
-          { mix_deps_hash = realtimeSet.mix-deps; }
+          {
+            otp_source_hash = realtimeSet.otp-source;
+            mix_deps_hash = realtimeSet.mix-deps;
+          }
         else if releaseService == "analytics" then
           {
+            otp_source_hash = analyticsSet.otp-source;
             mix_deps_hash = analyticsSet.mix-deps;
             explorer_nif_hash = analyticsSet.explorer-nif;
             sql_fmt_nif_hash = analyticsSet.sql-fmt-nif;
           }
         else if releaseService == "pooler" then
-          { mix_deps_hash = poolerSet.mix-deps; }
+          {
+            otp_source_hash = poolerSet.otp-source;
+            mix_deps_hash = poolerSet.mix-deps;
+          }
         else if releaseService == "auth" then
           authSet.dependencyProbes
         else if releaseService == "pgmeta" then
@@ -430,15 +438,22 @@ let
           { };
       probeOrder =
         if releaseService == "realtime" then
-          [ "mix_deps_hash" ]
+          [
+            "otp_source_hash"
+            "mix_deps_hash"
+          ]
         else if releaseService == "analytics" then
           [
+            "otp_source_hash"
             "explorer_nif_hash"
             "sql_fmt_nif_hash"
             "mix_deps_hash"
           ]
         else if releaseService == "pooler" then
-          [ "mix_deps_hash" ]
+          [
+            "otp_source_hash"
+            "mix_deps_hash"
+          ]
         else if releaseService == "edge-runtime" then
           [
             "v8_archive_hash"
@@ -479,14 +494,15 @@ let
       # matching URL and old hash swaps in its replacement hash as the pin.
       pinnedProbes =
         if releaseService == "realtime" then
-          { }
+          { otp_source_hash = realtimeSet.otp-source.url; }
         else if releaseService == "analytics" then
           {
+            otp_source_hash = analyticsSet.otp-source.url;
             explorer_nif_hash = analyticsSet.explorer-nif.url;
             sql_fmt_nif_hash = analyticsSet.sql-fmt-nif.url;
           }
         else if releaseService == "pooler" then
-          { }
+          { otp_source_hash = poolerSet.otp-source.url; }
         else if releaseService == "edge-runtime" then
           {
             v8_archive_hash = edgeRuntime.passthru.fixedOutputs.v8Archive.url;

@@ -21,6 +21,7 @@
   runtimeNixpkgsSrc,
   serviceVersion ? "dev",
   mixDepsHash ? null,
+  otpSourceHash ? null,
   src ? throw "realtime requires an explicit source path",
   upstreamDockerfile ? builtins.readFile "${src}/Dockerfile",
   portableBeam ? ../../../nix/portable-beam,
@@ -42,44 +43,21 @@ let
   upstreamElixirVersion = upstreamDockerArg "ELIXIR_VERSION";
   upstreamOtpVersion = upstreamDockerArg "OTP_VERSION";
   elixirGeneration = lib.concatStringsSep "." (lib.take 2 (lib.splitVersion upstreamElixirVersion));
-  otpGeneration = lib.head (lib.splitVersion upstreamOtpVersion);
   runtimeDefinitions = "${runtimeNixpkgsSrc}/pkgs/development/interpreters";
-  erlangDefinition = "${runtimeDefinitions}/erlang/${otpGeneration}.nix";
   elixirDefinition = "${runtimeDefinitions}/elixir/${elixirGeneration}.nix";
-  erlang =
-    if builtins.pathExists erlangDefinition then
-      let
-        genericBuilder =
-          versionArgs:
-          import "${runtimeDefinitions}/erlang/generic-builder.nix" (
-            versionArgs
-            // {
-              # Neither service is needed by Realtime. Keeping them out of Linux
-              # avoids libsystemd and GUI dependencies that raise the glibc floor.
-              systemdSupport = false;
-              wxSupport = pkgs.stdenv.isDarwin;
-            }
-          );
-      in
-      pkgs.callPackage (import erlangDefinition genericBuilder) {
-        # Names used by the newer runtime definition set.
-        libx11 = pkgs.xorg.libX11;
-        unixodbc = pkgs.unixODBC;
-        wxwidgets_3_2 = pkgs.wxGTK32;
-      }
-    else
-      throw "runtime definitions do not provide OTP ${otpGeneration} required by Realtime's upstream Dockerfile";
-  baseBeamPackages = pkgs.beam.packagesWith erlang;
-  beamPackages = baseBeamPackages.extend (
-    _final: previous: {
-      # Rebar's package-level Common Test suite is unrelated to the service
-      # artifact and has a known temp-directory collision when CI builds several
-      # BEAM targets concurrently. Service compilation and smoke tests stay on.
-      rebar3 = previous.rebar3.overrideAttrs (_: {
-        doCheck = false;
-      });
-    }
-  );
+  inherit
+    (import "${portableBeam}/erlang.nix" {
+      inherit pkgs runtimeNixpkgsSrc otpSourceHash;
+      service = "Realtime";
+      otpVersion = upstreamOtpVersion;
+    })
+    erlang
+    otpGeneration
+    otpSource
+    ;
+  beamPackages = import "${portableBeam}/beam-packages.nix" {
+    inherit pkgs erlang runtimeNixpkgsSrc;
+  };
   elixir =
     if builtins.pathExists elixirDefinition then
       beamPackages.callPackage elixirDefinition {
@@ -193,6 +171,7 @@ let
   };
 in
 {
+  otp-source = otpSource;
   mix-deps = mixDeps;
 
   realtime = pkgs.stdenv.mkDerivation {
