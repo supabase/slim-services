@@ -103,6 +103,14 @@ jobs:
       - name: Install Nix for external source-tag planning
         if: steps.external.outputs.source_tag == 'true'
         uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+        with:
+          # Nix never retries a substituter connect/read timeout (curl 28 is not
+          # classified transient) and, without fallback, rethrows it as a fatal
+          # build error. fallback logs it and builds the path locally instead;
+          # outputs are still content- or signature-checked either way.
+          nix_conf: |
+            max-jobs = auto
+            fallback = true
 
       - name: Expand services x targets
         id: expand
@@ -321,6 +329,14 @@ jobs:
       - name: Install Nix
         if: steps.artifact-cache.outputs.cache-hit != 'true'
         uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+        with:
+          # Nix never retries a substituter connect/read timeout (curl 28 is not
+          # classified transient) and, without fallback, rethrows it as a fatal
+          # build error. fallback logs it and builds the path locally instead;
+          # outputs are still content- or signature-checked either way.
+          nix_conf: |
+            max-jobs = auto
+            fallback = true
 
       # macOS ships bash 3.2, which exits 0 when a `set -u` error fires under
       # an EXIT trap: a smoke that dies on an unbound variable reports success.
