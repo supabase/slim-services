@@ -109,9 +109,13 @@ jobs:
           # classified transient) and, without fallback, rethrows it as a fatal
           # build error. fallback logs it and builds the path locally instead;
           # outputs are still content- or signature-checked either way.
+          # Same download settings as service-release.yml; see the comment there.
           nix_conf: |
             max-jobs = auto
             fallback = true
+            connect-timeout = 90
+            filetransfer-retry-attempts = 6
+            filetransfer-retry-delay = 5000
 
       - name: Restore/save Nix store cache
         if: steps.nix.outputs.needed == 'true'
