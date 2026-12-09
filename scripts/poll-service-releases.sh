@@ -313,18 +313,21 @@ print("eligible")
 PY
 }
 
-# Identity services build against their upstream image, so a tag whose image
-# is not published yet cannot build. Resolve the image reference and its index
-# digest exactly as the build does (the recipe's UPSTREAM_IMAGE for VERSION,
-# then resolve_image_index_digest), and print "present", "missing", or
-# "unknown" (a registry error that is not a definitive not-found) followed by
-# the image and any error text.
+# Services that build against their upstream image (identity services, image
+# artifact backends: upstream_image_required in scripts/lib.sh) cannot build a
+# tag whose image is not published yet, even though its source release exists.
+# Resolve the image reference and its index digest exactly as the build does
+# (the recipe's UPSTREAM_IMAGE for the version, then resolve_image_index_digest),
+# and print "present", "missing", or "unknown" (a registry error that is not a
+# definitive not-found) followed by the image and any error text. These
+# services release from a source tag, so the version is also the SOURCE_REF
+# that recipes such as postgrest derive their image tag from.
 upstream_image_state() {
   local svc="$1"
   local version="$2"
   local image error
   if ! image="$(
-    VERSION="$version" bash -c \
+    VERSION="$version" SOURCE_REF="$version" bash -c \
       'source "$1/scripts/lib.sh" && load_recipe "$2" && printf "%s" "${UPSTREAM_IMAGE%%@*}"' \
       _ "$ROOT_DIR" "$svc" 2>&1
   )"; then
@@ -343,9 +346,8 @@ upstream_image_state() {
   fi
 }
 
-# Same set as identity_service in scripts/lib.sh.
-is_identity_service() {
-  bash -c 'source "$1/scripts/lib.sh" && identity_service "$2"' _ "$ROOT_DIR" "$1"
+requires_upstream_image() {
+  bash -c 'source "$1/scripts/lib.sh" && upstream_image_required "$2"' _ "$ROOT_DIR" "$1"
 }
 
 published_release_tags="$(
@@ -390,14 +392,17 @@ abort_if_validating() {
 
 # Validation set for the current service (from $versions, ascending): per
 # release group, the floor plus the newest unpublished version that can build
-# (the newest overall when nothing is unpublished). Identity services need
-# their upstream image, so a missing image falls back to the next older tag.
+# (the newest overall when nothing is unpublished). Services that need their
+# upstream image fall back to the next older tag while the image is missing.
+# When no unpublished tag can build yet, the newest published version stands
+# in (its image existed when it shipped); a tag that cannot build would only
+# fail the check.
 select_validation_versions() {
   local groups group candidate image_state image_ref image_error floor newest picks
-  local identity=0 index
+  local needs_image=0 index newest_published
   local -a group_versions
-  if is_identity_service "$service"; then
-    identity=1
+  if requires_upstream_image "$service"; then
+    needs_image=1
   fi
   groups="$(
     VERSIONS="$versions" python3 - "$release_lines_json" <<'PY'
@@ -429,12 +434,14 @@ PY
     floor="${group_versions[0]}"
     picks+="$floor"$'\n'
     newest=""
+    newest_published=""
     for (( index = ${#group_versions[@]} - 1; index >= 0; index-- )); do
       candidate="${group_versions[index]}"
       if [[ "$(release_candidate_state "$candidate")" == "published" ]]; then
+        [[ -n "$newest_published" ]] || newest_published="$candidate"
         continue
       fi
-      if (( identity )); then
+      if (( needs_image )); then
         command -v docker >/dev/null 2>&1 || {
           printf 'required command not found: docker\n' >&2
           exit 1
@@ -459,7 +466,7 @@ PY
       break
     done
     if [[ -z "$newest" ]]; then
-      newest="${group_versions[${#group_versions[@]} - 1]}"
+      newest="$newest_published"
     fi
     picks+="$newest"$'\n'
   done <<< "$groups"
@@ -762,7 +769,7 @@ PY
     # A tag without its upstream image is waiting, not failing: it costs
     # neither a dispatch slot nor an active-release slot and is picked up by
     # a later poll once the image exists.
-    if is_identity_service "$service"; then
+    if requires_upstream_image "$service"; then
       command -v docker >/dev/null 2>&1 || {
         printf 'required command not found: docker\n' >&2
         exit 1

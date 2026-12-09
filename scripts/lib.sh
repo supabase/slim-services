@@ -238,6 +238,21 @@ identity_service() {
   esac
 }
 
+# True when the linux build of SERVICE reads its upstream container image:
+# the identity-contract services introspect it, and ARTIFACT_BACKEND=image
+# recipes extract the artifact from it. A version of such a service cannot
+# build until that image exists, whatever its source release says. The recipe
+# is read for the linux target because the images are always built there
+# (postgrest switches to its upstream macOS binary on darwin).
+upstream_image_required() {
+  local service="$1"
+  identity_service "$service" && return 0
+  (
+    TARGET_OS=linux load_recipe "$service" >/dev/null
+    [[ "${ARTIFACT_BACKEND:-}" == "image" ]]
+  )
+}
+
 host_arch() {
   case "$(uname -m)" in
     arm64|aarch64) printf 'arm64' ;;
