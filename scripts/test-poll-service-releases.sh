@@ -1342,19 +1342,87 @@ class ReleasePollerTest(unittest.TestCase):
             ["supabase/storage-api:v1.84.18", "supabase/storage-api:v1.84.17"],
         )
 
-    def test_validation_identity_service_without_any_image_takes_newest_eligible(self):
+    def test_validation_falls_back_to_newest_published_when_no_backlog_tag_has_its_image(self):
+        # storage v1.105.0: tagged upstream before its image reached Docker
+        # Hub, with every older version already published.
         self.configure_storage()
-        self.missing_images.write_text(
-            "".join(
-                f"supabase/storage-api:v1.84.{patch}\n" for patch in (15, 16, 17, 18)
+        self.published.write_text(
+            published_jsonl_from_lines(
+                "".join(f"storage-v1.84.{patch}-r0\n" for patch in (15, 16, 17))
             ),
             encoding="utf-8",
+        )
+        self.missing_images.write_text(
+            "supabase/storage-api:v1.84.18\n", encoding="utf-8"
         )
         result = self.run_validation("storage")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             result.stdout.splitlines(),
-            ["storage\tv1.84.15", "storage\tv1.84.18"],
+            ["storage\tv1.84.15", "storage\tv1.84.17"],
+        )
+        self.assertEqual(
+            self.docker_trace.read_text(encoding="utf-8").splitlines(),
+            ["supabase/storage-api:v1.84.18"],
+        )
+
+    def test_validation_validates_the_floor_alone_when_nothing_can_build(self):
+        self.configure_storage()
+        self.missing_images.write_text(
+            "".join(
+                f"supabase/storage-api:v1.84.{patch}\n" for patch in (16, 17, 18)
+            ),
+            encoding="utf-8",
+        )
+        result = self.run_validation("storage")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["storage\tv1.84.15"])
+
+    def configure_postgrest(self):
+        # PostgREST is not an identity service, but its linux artifact is
+        # extracted from the upstream image (ARTIFACT_BACKEND=image).
+        self.config.write_text(
+            json.dumps(
+                {
+                    "services": {
+                        "postgrest": {
+                            "repository": "PostgREST/postgrest",
+                            "tag_pattern": r"^v[0-9]+\.[0-9]+$",
+                            "release_floor": "v14.15",
+                            "poll": True,
+                        }
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.upstream_releases.write_text("v14.16\nv14.15\n", encoding="utf-8")
+        self.missing_images.write_text("postgrest/postgrest:v14.16\n", encoding="utf-8")
+
+    def test_validation_image_backend_service_skips_tag_without_upstream_image(self):
+        self.configure_postgrest()
+        result = self.run_validation("postgrest")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["postgrest\tv14.15"])
+        self.assertIn(
+            "postgrest/postgrest:v14.16",
+            self.docker_trace.read_text(encoding="utf-8").splitlines(),
+        )
+
+    def test_image_backend_service_waits_for_missing_upstream_image(self):
+        self.configure_postgrest()
+        result = self.run_poller(service="postgrest", max_dispatches_per_service="2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "postgrest v14.16: waiting for upstream image postgrest/postgrest:v14.16",
+            result.stdout,
+        )
+        self.assertEqual(
+            self.trace.read_text(encoding="utf-8").splitlines(),
+            [
+                "workflow run service-release.yml --repo supabase/slim-services "
+                "--ref main -f service=postgrest -f version=v14.15",
+            ],
         )
 
     def test_validation_identity_service_with_everything_published_checks_no_image(self):
