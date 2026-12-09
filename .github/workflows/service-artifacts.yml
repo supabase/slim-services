@@ -112,6 +112,10 @@ jobs:
           # out short runner network blips instead: connect-timeout (default
           # 15s) bounds DNS+TCP+TLS per attempt and is the curl 28 source;
           # longer, backed-off retries cover the transient errors it turns into.
+          # These settings cover Nix's own downloads (substituters, flake
+          # inputs, fetchurl). npm fetches run inside fixed-output builders
+          # that never see them; the prefetch-npm-deps patch in
+          # nix/packages.nix bounds those.
           nix_conf: |
             max-jobs = auto
             fallback = true
@@ -345,6 +349,10 @@ jobs:
           # out short runner network blips instead: connect-timeout (default
           # 15s) bounds DNS+TCP+TLS per attempt and is the curl 28 source;
           # longer, backed-off retries cover the transient errors it turns into.
+          # These settings cover Nix's own downloads (substituters, flake
+          # inputs, fetchurl). npm fetches run inside fixed-output builders
+          # that never see them; the prefetch-npm-deps patch in
+          # nix/packages.nix bounds those.
           nix_conf: |
             max-jobs = auto
             fallback = true

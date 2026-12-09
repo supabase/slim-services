@@ -50,16 +50,35 @@ let
       throw "release input must contain source/ for ${releaseService}";
   hash = name: releaseHashes.${name} or null;
 
+  # Nix's downloader settings (connect-timeout, filetransfer-*) do not reach
+  # fixed-output builders, so a stalled npm tarball transfer in
+  # prefetch-npm-deps (isahc/libcurl, no timeouts) hung a release job for 4h.
+  # The patch makes a stall fail fast so the fetcher's own retry recovers.
+  # fetchNpmDeps takes prefetch-npm-deps from the final package set, so
+  # replacing it here also reaches buildNpmPackage. Both nixpkgs pins need it:
+  # portable-node/package-set.nix builds Node services from either one.
+  boundedNpmFetchOverlay = final: prev: {
+    prefetch-npm-deps = prev.prefetch-npm-deps.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ./patches/prefetch-npm-deps-timeouts.patch ];
+    });
+  };
+
   mkPackages =
     system:
     let
       pkgs = import nixpkgs {
         inherit system;
-        overlays = [ (import rust-overlay) ];
+        overlays = [
+          (import rust-overlay)
+          boundedNpmFetchOverlay
+        ];
       };
       inherit (pkgs) lib;
       repoScripts = import ./repo-scripts.nix { inherit lib; };
-      runtimePkgs = import runtime-nixpkgs { inherit system; };
+      runtimePkgs = import runtime-nixpkgs {
+        inherit system;
+        overlays = [ boundedNpmFetchOverlay ];
+      };
       nodeMajor = releaseData.nodeMajor or 24;
       # Studio's pnpm enforces the root engines.node; honour its lower bound.
       sourceEngines =

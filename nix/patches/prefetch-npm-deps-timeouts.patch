@@ -1,0 +1,25 @@
+--- a/src/util.rs
++++ b/src/util.rs
+@@ -20,3 +20,8 @@
+ pub fn get_url(url: &Url) -> Result<Body, anyhow::Error> {
+-    let mut request = Request::get(url.as_str()).redirect_policy(RedirectPolicy::Limit(10));
++    // Bound a stalled transfer so it errors and `get_url_body_with_retry`
++    // retries it. No overall timeout: large tarballs must not be cut off.
++    let mut request = Request::get(url.as_str())
++        .redirect_policy(RedirectPolicy::Limit(10))
++        .connect_timeout(std::time::Duration::from_secs(30))
++        .low_speed_timeout(1, std::time::Duration::from_secs(60));
+ 
+@@ -79,3 +84,11 @@
+                 }
+-                None => backoff::Error::permanent(err),
++                // A stall while reading the body surfaces as an io::Error
++                // (kind TimedOut) wrapping the isahc error, which does not
++                // downcast to isahc::Error above; retry it as well.
++                None => match err.downcast_ref::<io::Error>() {
++                    Some(io_err) if io_err.kind() == io::ErrorKind::TimedOut => {
++                        backoff::Error::transient(err)
++                    }
++                    _ => backoff::Error::permanent(err),
++                },
+             })
