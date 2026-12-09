@@ -1,5 +1,7 @@
 # shellcheck shell=bash
 # One pure flake invocation for release builds and packaging. Sourced by callers.
+# NIX_FLAKE_ROOT selects another checkout of this repository's flake (used to
+# compare derivations between revisions); it defaults to the caller's ROOT_DIR.
 
 nix_release() {
   local operation="$1" release_dir="$2" installable="$3"
@@ -10,7 +12,7 @@ nix_release() {
     input_args+=(--override-input upstream "path:$release_dir/source")
   fi
   nix --extra-experimental-features 'nix-command flakes' --accept-flake-config "$operation" \
-    "$ROOT_DIR#$installable" "${input_args[@]}" "$@"
+    "${NIX_FLAKE_ROOT:-$ROOT_DIR}#$installable" "${input_args[@]}" "$@"
 }
 
 nix_tool() {

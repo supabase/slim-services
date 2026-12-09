@@ -100,6 +100,37 @@ class SelectServiceValidationTest(unittest.TestCase):
         )
         fake_gh.chmod(0o755)
 
+        # Stub for the Nix derivation comparison (SLIM_NIX_DRV_DIFF). It logs
+        # every call, checks BASE_DIR is a checkout of the base revision, and
+        # answers from FAKE_DRV_DIFF_RESULTS lines `service[@version] outcome`
+        # (outcome: changed, unchanged, failed, none; unlisted is unchanged).
+        self.drv_trace = self.directory / "drv-diff-trace"
+        self.drv_results = self.directory / "drv-diff-results"
+        self.drv_overlap = self.directory / "drv-diff-overlap"
+        fake_drv_diff = self.fake_bin / "drv-diff"
+        fake_drv_diff.write_text(
+            "#!/bin/sh\n"
+            "set -eu\n"
+            "base_dir=$1; head_dir=$2; service=$3; version=$4\n"
+            "printf '%s %s %s\\n' \"$service\" \"$version\" \"$base_dir\" >> \"$FAKE_DRV_DIFF_TRACE\"\n"
+            "[ \"$(cat \"$base_dir/flake.nix\")\" = flake ] || { echo 'BASE_DIR is not the base checkout' >&2; exit 2; }\n"
+            "[ -f \"$head_dir/scripts/select-service-validation.sh\" ] || { echo 'HEAD_DIR is not the repository root' >&2; exit 2; }\n"
+            "mkdir \"$FAKE_DRV_DIFF_LOCK\" 2>/dev/null || touch \"$FAKE_DRV_DIFF_OVERLAP\"\n"
+            "sleep 0.2\n"
+            "rmdir \"$FAKE_DRV_DIFF_LOCK\" 2>/dev/null || true\n"
+            "outcome=$(awk -v pair=\"$service@$version\" -v service=\"$service\" "
+            "'$1 == pair { print $2; exit } $1 == service { fallback = $2 } END { if (fallback) print fallback }' "
+            "\"$FAKE_DRV_DIFF_RESULTS\" 2>/dev/null | head -n 1)\n"
+            "case \"${outcome:-unchanged}\" in\n"
+            "  changed) echo changed ;;\n"
+            "  unchanged) echo unchanged ;;\n"
+            "  failed) echo 'evaluation failed' >&2; exit 1 ;;\n"
+            "  none) echo 'no derivation' >&2; exit 3 ;;\n"
+            "esac\n",
+            encoding="utf-8",
+        )
+        fake_drv_diff.chmod(0o755)
+
         self.set_upstream("supabase/auth", ["v1.2.0", "v1.1.0", "v1.0.0"])
         self.set_upstream("supabase/realtime", ["v2.1.0", "v2.0.0"])
         self.published.write_text(
@@ -138,6 +169,7 @@ class SelectServiceValidationTest(unittest.TestCase):
             ".dockerignore": "ignore\n",
             ".gitignore": "ignore\n",
             "LICENSE": "license\n",
+            "THIRD_PARTY_NOTICES.md": "notices\n",
             "docs/guide.txt": "guide\n",
             ".github/workflows/other.yml": "other\n",
             ".github/workflows/service-release.yml": "release\n",
@@ -183,7 +215,7 @@ class SelectServiceValidationTest(unittest.TestCase):
         mutate(registry)
         return {REGISTRY: json.dumps(registry, indent=2) + "\n"}
 
-    def select(self, base, head):
+    def select(self, base, head, *flags, **extra_environment):
         environment = {
             **os.environ,
             "PATH": f"{self.fake_bin}:{os.environ['PATH']}",
@@ -192,9 +224,15 @@ class SelectServiceValidationTest(unittest.TestCase):
             "FAKE_GH_TRACE": str(self.trace),
             "FAKE_PUBLISHED_RELEASES": str(self.published),
             "FAKE_UPSTREAM_DIR": str(self.upstream),
+            "SLIM_NIX_DRV_DIFF": str(self.fake_bin / "drv-diff"),
+            "FAKE_DRV_DIFF_TRACE": str(self.drv_trace),
+            "FAKE_DRV_DIFF_RESULTS": str(self.drv_results),
+            "FAKE_DRV_DIFF_LOCK": str(self.directory / "drv-diff-lock"),
+            "FAKE_DRV_DIFF_OVERLAP": str(self.drv_overlap),
+            **extra_environment,
         }
         return subprocess.run(
-            [str(SELECTOR), base, head],
+            [str(SELECTOR), *flags, base, head],
             cwd=self.repo,
             text=True,
             capture_output=True,
@@ -202,11 +240,32 @@ class SelectServiceValidationTest(unittest.TestCase):
             check=False,
         )
 
-    def assert_selection(self, files, expected_lines, base=None):
-        if self.trace.exists():
-            self.trace.unlink()
+    def rebase(self, mutate_registry, files=None):
+        """Make a new base commit with a different registry for later cases."""
+        registry = json.loads(json.dumps(BASE_REGISTRY))
+        mutate_registry(registry)
+        self.git("reset", "-q", "--hard", self.base)
+        self.base = self.commit(
+            {REGISTRY: json.dumps(registry, indent=2) + "\n", **(files or {})}
+        )
+
+    def drv_results_are(self, *lines):
+        self.drv_results.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+
+    def drv_calls(self):
+        if not self.drv_trace.exists():
+            return []
+        return [
+            tuple(line.split(" ")[:2])
+            for line in self.drv_trace.read_text(encoding="utf-8").splitlines()
+        ]
+
+    def assert_selection(self, files, expected_lines, base=None, **extra_environment):
+        for leftover in (self.trace, self.drv_trace):
+            if leftover.exists():
+                leftover.unlink()
         head = self.head_with(files)
-        result = self.select(base or self.base, head)
+        result = self.select(base or self.base, head, **extra_environment)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), include(*expected_lines))
         # Compact single-line JSON, ready for a workflow matrix.
@@ -220,6 +279,7 @@ class SelectServiceValidationTest(unittest.TestCase):
     def assert_nothing_selected(self, files):
         result = self.assert_selection(files, [])
         self.assertFalse(self.trace.exists(), "the poller must not run")
+        self.assertEqual(self.drv_calls(), [], "no derivation may be compared")
         self.assertIn("selected services: none", result.stderr)
         return result
 
@@ -230,7 +290,6 @@ class SelectServiceValidationTest(unittest.TestCase):
                 "docs/guide.txt": "changed\n",
                 "docs/nested/more.html": "new\n",
                 "services/auth/NOTES.md": "notes\n",
-                "LICENSE": "changed\n",
                 ".gitignore": "changed\n",
                 ".gitattributes": "changed\n",
                 "scripts/test-foo.sh": "changed\n",
@@ -316,21 +375,310 @@ class SelectServiceValidationTest(unittest.TestCase):
             json.loads(result.stdout), include(*(AUTH + REALTIME + MAILPIT))
         )
 
-    def test_shared_workflows_select_every_service(self):
-        everything = AUTH + REALTIME + MAILPIT
-        self.assert_selection({".github/workflows/service-release.yml": "changed\n"}, everything)
-        self.assert_selection(
-            {".github/workflows/service-validation.yml": "changed\n"}, everything
+    def with_canary_members(self):
+        """Registry holding two canary members next to auth, realtime, mailpit."""
+
+        def add_members(registry):
+            registry["services"]["postgrest"] = entry(
+                "PostgREST/postgrest", "v13.0", tag_pattern=r"^v[0-9]+\.[0-9]+$"
+            )
+            registry["services"]["vector"] = entry(
+                "vectordotdev/vector",
+                external_release_descriptor="services/vector/external-release.json",
+                artifact_source="upstream-archive",
+                image_release="mirror",
+                tag_pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$",
+                poll=False,
+            )
+
+        self.rebase(add_members)
+        self.set_upstream("PostgREST/postgrest", ["v14.2", "v14.1", "v13.0"])
+        self.published.write_text(
+            json.dumps(
+                [
+                    {"tag_name": tag, "draft": False}
+                    for tag in (
+                        "mailpit-v1.4.0-r0",
+                        "mailpit-v1.5.0-r1",
+                        "vector-0.4.0-r0",
+                        "vector-0.5.0-r1",
+                    )
+                ]
+            ),
+            encoding="utf-8",
         )
+
+    POSTGREST = ["postgrest\tv13.0", "postgrest\tv14.2"]
+    VECTOR = ["vector\t0.5.0"]
+
+    def test_release_plumbing_validates_the_canary_set_at_its_newest_version(self):
+        self.with_canary_members()
+        for path in (
+            ".github/workflows/service-release.yml",
+            ".github/workflows/service-validation.yml",
+            "scripts/plan-release-revision.sh",
+        ):
+            with self.subTest(path=path):
+                result = self.assert_selection(
+                    {path: "changed\n"}, ["postgrest\tv14.2", "vector\t0.5.0"]
+                )
+                self.assertIn(f"{path} -> canary services", result.stderr)
+                self.assertIn("postgrest@v14.2: canary for", result.stderr)
+
+    def test_release_plumbing_selects_everything_when_no_canary_service_is_registered(self):
+        result = self.assert_selection(
+            {".github/workflows/service-release.yml": "changed\n"},
+            AUTH + REALTIME + MAILPIT,
+        )
+        self.assertIn("no canary service is in the registry", result.stderr)
+
+    def test_canary_adds_to_a_service_selection_without_duplicates(self):
+        self.with_canary_members()
+        self.assert_selection(
+            {
+                ".github/workflows/service-release.yml": "changed\n",
+                "services/postgrest/build.sh": "changed\n",
+                "services/auth/build.sh": "changed\n",
+            },
+            AUTH + self.POSTGREST + self.VECTOR,
+        )
+
+    def test_publish_only_and_selection_tooling_paths_are_ignored(self):
+        self.assert_nothing_selected(
+            {
+                "scripts/assert-revision-unpublished.sh": "changed\n",
+                "scripts/select-service-validation.sh": "changed\n",
+                "scripts/nix-drv-diff.sh": "changed\n",
+            }
+        )
+
+    def test_nix_inputs_select_the_pairs_whose_derivations_changed(self):
+        self.drv_results_are(
+            "auth changed",
+            "realtime@v2.1.0 changed",
+            "mailpit none",
+        )
+        for path in ("nix/x.nix", "flake.nix", "flake.lock"):
+            with self.subTest(path=path):
+                result = self.assert_selection(
+                    {path: "changed\n"}, AUTH + ["realtime\tv2.1.0"]
+                )
+                self.assertIn(f"{path} -> Nix derivation diff", result.stderr)
+                self.assertIn("auth@v1.2.0: Nix derivation changed: " + path, result.stderr)
+                self.assertIn("realtime@v2.0.0: Nix derivations unchanged", result.stderr)
+                self.assertIn("mailpit@v1.5.0: no Nix derivation", result.stderr)
+                self.assertCountEqual(
+                    self.drv_calls(),
+                    [
+                        ("auth", "v1.0.0"),
+                        ("auth", "v1.2.0"),
+                        ("realtime", "v2.0.0"),
+                        ("realtime", "v2.1.0"),
+                        ("mailpit", "v1.5.0"),
+                    ],
+                )
+
+    def test_a_failed_derivation_comparison_selects_the_pair(self):
+        self.drv_results_are("auth unchanged", "realtime failed", "mailpit none")
+        result = self.assert_selection({"nix/x.nix": "changed\n"}, REALTIME)
+        self.assertIn("realtime@v2.0.0: derivation comparison failed (exit 1)", result.stderr)
+        self.assertIn("[realtime@v2.1.0] evaluation failed", result.stderr)
+
+    def test_nix_inputs_with_every_derivation_unchanged_select_nothing(self):
+        result = self.assert_selection({"nix/x.nix": "changed\n"}, [])
+        self.assertIn("selected pairs: none", result.stderr)
+        self.assertEqual(len(self.drv_calls()), 5)
+
+    def test_a_service_without_a_derivation_is_dropped_after_its_first_pair(self):
+        self.drv_results_are("auth none")
+        self.assert_selection(
+            {"nix/x.nix": "changed\n"}, [], SLIM_NIX_DRV_DIFF_JOBS="1"
+        )
+        self.assertEqual(
+            [call for call in self.drv_calls() if call[0] == "auth"], [("auth", "v1.0.0")]
+        )
+
+    def test_pairs_selected_by_another_rule_skip_the_derivation_comparison(self):
+        self.drv_results_are("auth changed", "realtime changed", "mailpit unchanged")
+        self.assert_selection(
+            {"services/auth/build.sh": "changed\n", "nix/x.nix": "changed\n"},
+            AUTH + REALTIME,
+        )
+        self.assertNotIn("auth", {service for service, _ in self.drv_calls()})
+        self.assertEqual(
+            {service for service, _ in self.drv_calls()}, {"realtime", "mailpit"}
+        )
+
+    def test_derivation_comparison_runs_against_a_base_checkout_that_is_removed(self):
+        self.drv_results_are("auth changed")
+        self.assert_selection({"nix/x.nix": "changed\n"}, AUTH)
+        base_dirs = {
+            line.split(" ")[2]
+            for line in self.drv_trace.read_text(encoding="utf-8").splitlines()
+        }
+        self.assertEqual(len(base_dirs), 1)
+        self.assertFalse(pathlib.Path(base_dirs.pop()).exists())
+        self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
+
+    def test_derivation_comparison_parallelism_is_bounded_by_the_jobs_variable(self):
+        self.assert_selection(
+            {"nix/x.nix": "changed\n"}, [], SLIM_NIX_DRV_DIFF_JOBS="1"
+        )
+        self.assertFalse(self.drv_overlap.exists(), "comparisons overlapped with one job")
+
+    def test_a_script_a_recipe_variable_names_selects_that_service_fully(self):
+        self.with_canary_members()
+        result = self.assert_selection(
+            {"nix/portable-postgrest/postgrest-linux-fixup.sh": "changed\n"},
+            self.POSTGREST,
+        )
+        self.assertIn("services whose recipe runs it: postgrest (ARTIFACT_POSTPROCESS_SCRIPT)", result.stderr)
+        self.assertIn("recipe ARTIFACT_POSTPROCESS_SCRIPT runs nix/portable-postgrest/postgrest-linux-fixup.sh", result.stderr)
+        self.assertNotIn("postgrest", {service for service, _ in self.drv_calls()})
+        self.assertIn("vector", {service for service, _ in self.drv_calls()})
+
+    def test_a_recipe_script_applies_to_any_path_not_only_nix_inputs(self):
+        # imgproxy's recipe names services/imgproxy/smoke.sh and
+        # services/imgproxy/external-source-lock.sh; with imgproxy registered
+        # they select it fully, though neither is a Nix input.
+        def add_imgproxy(registry):
+            registry["services"]["imgproxy"] = entry(
+                "imgproxy/imgproxy",
+                external_release_descriptor="services/imgproxy/external-release.json",
+                artifact_source="external-source",
+                image_release="mirror",
+                tag_pattern=r"^v[0-9]+\.[0-9]+\.[0-9]+$",
+                poll=False,
+            )
+
+        self.rebase(add_imgproxy)
+        self.published.write_text(
+            json.dumps(
+                [
+                    {"tag_name": tag, "draft": False}
+                    for tag in ("mailpit-v1.4.0-r0", "mailpit-v1.5.0-r1", "imgproxy-v3.0.0-r0")
+                ]
+            ),
+            encoding="utf-8",
+        )
+        for path, variable in (
+            ("services/imgproxy/smoke.sh", "MIRROR_SMOKE_SCRIPT"),
+            ("services/imgproxy/external-source-lock.sh", "EXTERNAL_SOURCE_LOCK_SCRIPT"),
+        ):
+            with self.subTest(path=path):
+                result = self.assert_selection({path: "changed\n"}, ["imgproxy\tv3.0.0"])
+                self.assertIn(f"recipe {variable} runs {path}", result.stderr)
+
+    def test_a_path_only_a_recipe_comment_mentions_selects_nothing_by_that_rule(self):
+        # postgrest/recipe.env mentions nix/packages/postgrest.nix in a comment
+        # only: it is a Nix input (diff), not a script the recipe runs.
+        self.with_canary_members()
+        self.drv_results_are("auth unchanged", "realtime unchanged", "mailpit none", "vector none")
+        result = self.assert_selection({"nix/packages/postgrest.nix": "changed\n"}, [])
+        mapping = [l for l in result.stderr.splitlines() if l.startswith("nix/packages/postgrest.nix ->")]
+        self.assertNotIn("recipe", mapping[0])
+        self.assertIn("postgrest", {service for service, _ in self.drv_calls()})
+
+    def test_license_files_are_nix_inputs_and_image_backend_inputs(self):
+        self.with_canary_members()
+        self.drv_results_are("auth unchanged", "realtime unchanged", "mailpit none", "vector none")
+        for path in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            with self.subTest(path=path):
+                result = self.assert_selection({path: "changed\n"}, self.POSTGREST)
+                self.assertIn(f"{path} -> services with ARTIFACT_BACKEND=image", result.stderr)
+                self.assertIn("Nix derivation diff", result.stderr)
+                self.assertNotIn("postgrest", {service for service, _ in self.drv_calls()})
+                self.assertIn("auth", {service for service, _ in self.drv_calls()})
+
+    def test_needs_nix_reports_whether_a_nix_input_changed(self):
+        for files, expected in (
+            ({"nix/x.nix": "changed\n"}, "true"),
+            ({"flake.lock": "changed\n"}, "true"),
+            ({"services/auth/build.sh": "changed\n", "scripts/lib.sh": "x\n"}, "false"),
+            ({"README.md": "changed\n"}, "false"),
+        ):
+            with self.subTest(files=sorted(files)):
+                head = self.head_with(files)
+                result = self.select(self.base, head, "--needs-nix")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), expected)
+                self.assertFalse(self.trace.exists(), "the poller must not run")
+
+    def test_backend_scripts_select_the_services_whose_recipe_uses_them(self):
+        for path, expected in (
+            ("scripts/build-artifact-from-upstream.sh", MAILPIT),
+            ("scripts/extract-upstream-archive.py", MAILPIT),
+            ("scripts/mirror-upstream-image.sh", MAILPIT),
+            ("scripts/build-artifact-from-nix.sh", AUTH + REALTIME),
+            ("scripts/prepare-nix-release.sh", AUTH + REALTIME),
+            ("scripts/plan-external-release.sh", MAILPIT),
+        ):
+            with self.subTest(path=path):
+                result = self.assert_selection({path: "changed\n"}, expected)
+                self.assertEqual(self.drv_calls(), [])
+                self.assertIn(f"{path} -> services with", result.stderr)
+
+    def test_backend_scripts_select_nothing_when_no_registered_service_uses_them(self):
+        for path in (
+            "scripts/build-artifact-from-image.sh",
+            "scripts/identity-lib.sh",
+            "scripts/introspect-upstream-identity.sh",
+            "scripts/resolve-dockerhub-release.sh",
+        ):
+            with self.subTest(path=path):
+                result = self.assert_nothing_selected({path: "changed\n"})
+                self.assertIn("none registered", result.stderr)
+
+    def test_backend_is_read_for_every_target_os(self):
+        # PostgREST builds from an image on linux and with Nix on darwin.
+        self.with_canary_members()
+        self.assert_selection(
+            {"scripts/build-artifact-from-image.sh": "changed\n"}, self.POSTGREST
+        )
+        self.assert_selection(
+            {"scripts/build-artifact-from-nix.sh": "changed\n"},
+            AUTH + REALTIME + self.POSTGREST,
+        )
+
+    def test_a_script_that_is_both_a_backend_script_and_a_nix_input_does_both(self):
+        self.with_canary_members()
+        self.drv_results_are("auth changed", "realtime changed", "mailpit none", "vector none")
+        self.assert_selection(
+            {"scripts/prune-runtime-tree.sh": "changed\n"},
+            AUTH + REALTIME + self.POSTGREST,
+        )
+        self.assertNotIn("postgrest", {service for service, _ in self.drv_calls()})
+
+    def test_a_recipe_that_cannot_be_loaded_selects_every_service(self):
+        def add_unknown_service(registry):
+            registry["services"]["ghost"] = entry("example/ghost", "v1.0.0")
+
+        self.rebase(add_unknown_service)
+        self.set_upstream("example/ghost", ["v1.1.0", "v1.0.0"])
+        result = self.assert_selection(
+            {"scripts/build-artifact-from-nix.sh": "changed\n"},
+            AUTH + REALTIME + MAILPIT + ["ghost\tv1.0.0", "ghost\tv1.1.0"],
+        )
+        self.assertIn("could not classify", result.stderr)
+
+    def test_scripts_every_build_uses_select_every_service(self):
+        everything = AUTH + REALTIME + MAILPIT
+        for path in (
+            "scripts/lib.sh",
+            "scripts/smoke.sh",
+            "scripts/ci-build-service.sh",
+            "scripts/nix.sh",
+            "scripts/validate-artifact-symlinks.py",
+        ):
+            with self.subTest(path=path):
+                self.assert_selection({path: "changed\n"}, everything)
+                self.assertEqual(self.drv_calls(), [])
 
     def test_shared_and_unclassified_paths_select_every_service(self):
         everything = AUTH + REALTIME + MAILPIT
         for path in (
             "scripts/foo.sh",
             "scripts/new-helper.sh",
-            "nix/x.nix",
-            "flake.nix",
-            "flake.lock",
             ".gitmodules",
             ".dockerignore",
             ".bun-version",

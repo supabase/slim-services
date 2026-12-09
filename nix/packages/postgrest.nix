@@ -6,6 +6,7 @@
   assetHash,
 }:
 let
+  repoScripts = import ../repo-scripts.nix { inherit (pkgs) lib; };
   runtime = pkgs.stdenv.mkDerivation {
     pname = "postgrest-portable";
     inherit version;
@@ -32,7 +33,7 @@ let
           install_name_tool -change "$dep" "@rpath/$(basename "$dep")" $out/bin/postgrest
         done
       install_name_tool -add_rpath '@executable_path/../lib' $out/bin/postgrest
-      ${pkgs.bash}/bin/bash ${../..}/scripts/portable-darwin-fixup.sh $out
+      ${pkgs.bash}/bin/bash ${repoScripts.portableDarwinFixup}/scripts/portable-darwin-fixup.sh $out
     '';
   };
 in

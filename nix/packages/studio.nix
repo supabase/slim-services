@@ -12,6 +12,7 @@
 }:
 let
   inherit (pkgs) lib;
+  repoScripts = import ../repo-scripts.nix { inherit lib; };
   nodejs = pkgs."nodejs_${toString nodeMajor}";
   pnpm = import ./npm-tool.nix {
     inherit pkgs nodejs;
@@ -164,7 +165,7 @@ let
         service = "studio";
         command = "apps/studio/docker-entrypoint.mjs";
       }}
-      ${pkgs.bash}/bin/bash ${../..}/services/studio/validate-artifact.sh $out
+      ${pkgs.bash}/bin/bash ${repoScripts.studioValidateArtifact}/services/studio/validate-artifact.sh $out
       runHook postInstall
     '';
     dontFixup = true;

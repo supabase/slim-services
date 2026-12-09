@@ -58,6 +58,7 @@ let
         overlays = [ (import rust-overlay) ];
       };
       inherit (pkgs) lib;
+      repoScripts = import ./repo-scripts.nix { inherit lib; };
       runtimePkgs = import runtime-nixpkgs { inherit system; };
       nodeMajor = releaseData.nodeMajor or 24;
       # Studio's pnpm enforces the root engines.node; honour its lower bound.
@@ -324,9 +325,9 @@ let
         else
           throw "unsupported native release service: ${releaseService}";
       # Runtime pruning belongs to the Nix output so every consumer (archive,
-      # image, or direct artifact export) sees the same final tree. Keep the
-      # repository root as the script context: the helper also copies the
-      # repository's license notices before removing documentation.
+      # image, or direct artifact export) sees the same final tree. The helper
+      # also copies the repository's license notices before removing
+      # documentation, so it runs from a snapshot with that exact layout.
       runtime =
         if hasReleaseRootfs then
           archive
@@ -347,7 +348,7 @@ let
               mkdir -p "$out"
               cp -a ${selected}/. "$out/"
               chmod -R u+w "$out"
-              ${pkgs.bash}/bin/bash ${../.}/scripts/prune-runtime-tree.sh "$out"
+              ${pkgs.bash}/bin/bash ${repoScripts.pruneRuntimeTree}/scripts/prune-runtime-tree.sh "$out"
               ${lib.optionalString (runtimeProfile != null) ''
                 install -m 0644 ${runtimeProfile} "$out/bin/.runtime-env.sh"
 
