@@ -528,7 +528,11 @@ jobs:
           bash_out="$(nix build --no-link --print-out-paths "github:NixOS/nixpkgs/$rev#bash")"
           printf '%s/bin\n' "$bash_out" >> "$GITHUB_PATH"
 
+      # The studio darwin store (about 8.9 GB) takes 90-100 s to restore and does not
+      # shorten the build, which re-fetches its pnpm deps either way; a miss then spends
+      # another 60-85 s saving it.
       - name: Restore/save Nix store cache
+        if: inputs.service != 'studio' || matrix.target_os != 'darwin'
         uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         with:
           primary-key: release-${{ inputs.service }}-${{ matrix.platform_dir }}-${{ hashFiles(format('services/{0}/recipe.env', inputs.service), format('services/{0}/nix/**', inputs.service), 'flake.nix', 'flake.lock', 'nix/**', 'scripts/nix.sh', 'scripts/build-artifact-from-nix.sh') }}
