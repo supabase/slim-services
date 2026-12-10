@@ -670,7 +670,7 @@ def test_workflow_downloads_and_verifies_snapshot_before_recipe_build_consumers(
     service_release_nix = next(step for step in release_steps if step.get("name") == "Install Nix")
     service_release_nix_cache = next(step for step in release_steps if step.get("name") == "Restore/save Nix store cache")
     assert_true(not service_release_nix.get("if"), "all release targets need Nix for archive packaging")
-    assert_true(not service_release_nix_cache.get("if"), "all release targets need the Nix cache")
+    assert_true(service_release_nix_cache.get("if") == "inputs.service != 'studio' || matrix.target_os != 'darwin'", "only studio darwin may skip the Nix cache")
     source_checkout = next(step for step in release_steps if step.get("name") == "Checkout requested upstream release")
     assert_true("artifact_source == 'source'" in source_checkout.get("if", "") and "external-source" not in source_checkout.get("if", ""), "external-source must not checkout a source tree")
 
