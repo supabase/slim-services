@@ -10,7 +10,7 @@ This repo asks a simple question, on three axes:
 
 <!-- generated:release-summary:begin -->
 For the latest published Linux ARM64 release set (12 rows), upstream images
-total **3343.7 MiB** compressed; the slim set totals **766.0 MiB** (**77.1%**
+total **3705.1 MiB** compressed; the slim set totals **769.4 MiB** (**79.2%**
 smaller — exact numbers below). Every published service also has measured
 steady-state RSS and idle-CPU numbers. These isolated service smoke
 measurements do not establish complete Dockerless CLI-stack behavior or a
@@ -73,7 +73,7 @@ unavailable on Docker Hub.
 | Service | Version | Upstream ARM64 | Published slim | Reduction | Idle RSS | Idle CPU | Sources |
 |---|---:|---:|---:|---:|---:|---:|---|
 | Postgres 15 | `15.20.0.008` (all PostgreSQL extensions for the selected major, matching upstream preload configuration) | `773.0 MiB` | `133.5 MiB` | `82.7%` | `83.7 MiB` | `0.00%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-15.20.0.008-r0) · [report](services/postgres/REPORT.md) |
-| Postgres 17 | `17.12.0.006` (all PostgreSQL extensions for the selected major, matching upstream preload configuration) | `316.3 MiB` | `116.7 MiB` | `63.1%` | `81.1 MiB` | `0.00%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.006-r0) · [report](services/postgres/REPORT.md) |
+| Postgres 17 | `17.12.0.008` (all PostgreSQL extensions for the selected major, matching upstream preload configuration) | `677.7 MiB` | `120.1 MiB` | `82.3%` | `81.5 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.008-r0) · [report](services/postgres/REPORT.md) |
 | Postgres OrioleDB | `17.11.0.027-orioledb` (OrioleDB 17: PG17 extensions plus orioledb; PostGIS and pgRouting are not allowlisted) | `678.4 MiB` | `120.7 MiB` | `82.2%` | `126.2 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.11.0.027-orioledb-r0) · [report](services/postgres/REPORT.md) |
 | PostgREST | `v16.8` | `19.5 MiB` | `6.8 MiB` | `65.2%` | `8.4 MiB` | `0.05%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.8-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.199.0` | `28.0 MiB` | `12.7 MiB` | `54.6%` | `10.4 MiB` | `0.58%` | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.199.0-r0) · [report](services/auth/REPORT.md) |
@@ -83,7 +83,7 @@ unavailable on Docker Hub.
 | Studio | `2026.12.14-sha-342e6e2` | `306.5 MiB` | `90.9 MiB` | `70.3%` | `260.3 MiB` | `3.25%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.14-sha-342e6e2-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.56.0` | `136.7 MiB` | `57.8 MiB` | `57.7%` | `518.3 MiB` | `0.41%` | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.1` | `108.8 MiB` | `58.8 MiB` | `46.0%` | `116.9 MiB` | `3.77%` | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.1-r0) · [report](services/pgmeta/REPORT.md) |
-| Pooler | `v2.10.4` | `289.4 MiB`* | `37.6 MiB` | `87.0%`* | `169.8 MiB` | `0.11%` | [release](https://github.com/supabase/slim-services/releases/tag/pooler-v2.10.4-r0) · [report](services/pooler/REPORT.md) |
+| Pooler | `v2.10.5` | `289.4 MiB`* | `37.6 MiB` | `87.0%`* | `170.2 MiB` | `0.09%` | [release](https://github.com/supabase/slim-services/releases/tag/pooler-v2.10.5-r0) · [report](services/pooler/REPORT.md) |
 
 `*` Upstream comparison uses `UPSTREAM_COMPARE_IMAGE` from the recipe (the exact tag is not published on Docker Hub), so the percentage is directional.
 <!-- generated:results:end -->
@@ -124,7 +124,7 @@ define the runtime floor.
 | Service | Version | Archive | rootfs | Idle RSS | Idle CPU | Portable | Sources |
 |---|---:|---:|---:|---:|---:|---|---|
 | Postgres 15 | `15.20.0.008` | `122.7 MiB` | `587.7 MiB` | `113.5 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-15.20.0.008-r0) · [report](services/postgres/REPORT.md) |
-| Postgres 17 | `17.12.0.006` | `102.4 MiB` | `482.8 MiB` | `104.7 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.006-r0) · [report](services/postgres/REPORT.md) |
+| Postgres 17 | `17.12.0.008` | `106.4 MiB` | `500.0 MiB` | `105.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.008-r0) · [report](services/postgres/REPORT.md) |
 | Postgres OrioleDB | `17.11.0.027-orioledb` | `106.8 MiB` | `501.3 MiB` | `211.2 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.11.0.027-orioledb-r0) · [report](services/postgres/REPORT.md) |
 | PostgREST | `v16.8` | `14.5 MiB` | `77.9 MiB` | `58.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.8-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.199.0` | `9.9 MiB` | `35.5 MiB` | `30.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.199.0-r0) · [report](services/auth/REPORT.md) |
@@ -134,7 +134,7 @@ define the runtime floor.
 | Studio | `2026.12.14-sha-342e6e2` | `65.9 MiB` | `289.7 MiB` | `370.5 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.14-sha-342e6e2-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.56.0` | `35.0 MiB` | `146.7 MiB` | `521.3 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.1` | `40.4 MiB` | `186.1 MiB` | `164.6 MiB` | `0.17%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.1-r0) · [report](services/pgmeta/REPORT.md) |
-| Pooler | `v2.10.4` | `24.8 MiB` | `60.5 MiB` | `214.2 MiB` | `0.03%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pooler-v2.10.4-r0) · [report](services/pooler/REPORT.md) |
+| Pooler | `v2.10.5` | `24.8 MiB` | `60.5 MiB` | `210.9 MiB` | `0.03%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pooler-v2.10.5-r0) · [report](services/pooler/REPORT.md) |
 <!-- generated:host-native:end -->
 
 See [SLIM_IMAGES_REPORT.md](SLIM_IMAGES_REPORT.md) for the global summary.
