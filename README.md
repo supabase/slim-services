@@ -10,7 +10,7 @@ This repo asks a simple question, on three axes:
 
 <!-- generated:release-summary:begin -->
 For the latest published Linux ARM64 release set (12 rows), upstream images
-total **3705.1 MiB** compressed; the slim set totals **769.4 MiB** (**79.2%**
+total **3736.2 MiB** compressed; the slim set totals **782.3 MiB** (**79.1%**
 smaller — exact numbers below). Every published service also has measured
 steady-state RSS and idle-CPU numbers. These isolated service smoke
 measurements do not establish complete Dockerless CLI-stack behavior or a
@@ -78,10 +78,10 @@ unavailable on Docker Hub.
 | PostgREST | `v16.8` | `19.5 MiB` | `6.8 MiB` | `65.2%` | `8.4 MiB` | `0.05%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.8-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.199.0` | `28.0 MiB` | `12.7 MiB` | `54.6%` | `10.4 MiB` | `0.58%` | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.199.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.190.16` | `117.5 MiB` | `24.6 MiB` | `79.1%` | `193.8 MiB` | `0.20%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.190.16-r0) · [report](services/realtime/REPORT.md) |
-| Storage | `v1.109.3` | `217.4 MiB` | `59.7 MiB` | `72.5%` | `205.1 MiB` | `2.37%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.109.3-r0) · [report](services/storage/REPORT.md) |
+| Storage | `v1.110.0` | `217.5 MiB` | `59.7 MiB` | `72.5%` | `196.5 MiB` | `3.61%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.110.0-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.81.0` (no-AI) | `352.2 MiB` | `46.2 MiB` | `86.9%` | `19.4 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.81.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.14-sha-342e6e2` | `306.5 MiB` | `90.9 MiB` | `70.3%` | `260.3 MiB` | `3.25%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.14-sha-342e6e2-r0) · [report](services/studio/REPORT.md) |
-| Analytics | `v1.56.0` | `136.7 MiB` | `57.8 MiB` | `57.7%` | `518.3 MiB` | `0.41%` | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
+| Analytics | `v1.57.0` | `167.7 MiB` | `70.7 MiB` | `57.8%` | `556.4 MiB` | `0.39%` | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.57.0-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.1` | `108.8 MiB` | `58.8 MiB` | `46.0%` | `116.9 MiB` | `3.77%` | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.1-r0) · [report](services/pgmeta/REPORT.md) |
 | Pooler | `v2.10.5` | `289.4 MiB`* | `37.6 MiB` | `87.0%`* | `170.2 MiB` | `0.09%` | [release](https://github.com/supabase/slim-services/releases/tag/pooler-v2.10.5-r0) · [report](services/pooler/REPORT.md) |
 
@@ -129,10 +129,10 @@ define the runtime floor.
 | PostgREST | `v16.8` | `14.5 MiB` | `77.9 MiB` | `58.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.8-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.199.0` | `9.9 MiB` | `35.5 MiB` | `30.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.199.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.190.16` | `12.4 MiB` | `50.3 MiB` | `231.9 MiB` | `0.03%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.190.16-r0) · [report](services/realtime/REPORT.md) |
-| Storage | `v1.109.3` | `40.7 MiB` | `171.2 MiB` | `267.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.109.3-r0) · [report](services/storage/REPORT.md) |
+| Storage | `v1.110.0` | `40.7 MiB` | `171.2 MiB` | `270.0 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.110.0-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.81.0` | `40.0 MiB` | `161.7 MiB` | `58.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.81.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.14-sha-342e6e2` | `65.9 MiB` | `289.7 MiB` | `370.5 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.14-sha-342e6e2-r0) · [report](services/studio/REPORT.md) |
-| Analytics | `v1.56.0` | `35.0 MiB` | `146.7 MiB` | `521.3 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.56.0-r0) · [report](services/analytics/REPORT.md) |
+| Analytics | `v1.57.0` | `43.9 MiB` | `219.4 MiB` | `569.4 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.57.0-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.1` | `40.4 MiB` | `186.1 MiB` | `164.6 MiB` | `0.17%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.1-r0) · [report](services/pgmeta/REPORT.md) |
 | Pooler | `v2.10.5` | `24.8 MiB` | `60.5 MiB` | `210.9 MiB` | `0.03%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pooler-v2.10.5-r0) · [report](services/pooler/REPORT.md) |
 <!-- generated:host-native:end -->
