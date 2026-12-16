@@ -90,7 +90,7 @@ trap 'rm -rf "$work_dir"' EXIT
 # minus the dependency hashes. They only pin fixed-output fetches whose
 # placeholders (fakeHash) evaluate to a stable derivation.
 if [[ "$service" == postgrest ]]; then
-  export UPSTREAM_ASSET_URL="${UPSTREAM_ASSET_URL:-https://github.com/PostgREST/postgrest/releases/download/$VERSION/postgrest-$VERSION-macos-aarch64.tar.xz}"
+  export UPSTREAM_ASSET_URL="${UPSTREAM_ASSET_URL:-https://github.com/$(release_repository "$service" "$VERSION")/releases/download/$VERSION/postgrest-$VERSION-macos-aarch64.tar.xz}"
   export UPSTREAM_ASSET_SHA256="${UPSTREAM_ASSET_SHA256:-0000000000000000000000000000000000000000000000000000000000000000}"
 fi
 runtime_release="$work_dir/runtime-release"

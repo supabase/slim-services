@@ -111,16 +111,18 @@ PYMETA
 esac
 
 if [[ "$service" == postgrest ]]; then
-  python3 - "$release_dir/release.json" "${UPSTREAM_ASSET_URL:-}" "${UPSTREAM_ASSET_SHA256:-}" <<'PYASSET'
+  # Upstream or Supabase's fork, per the version's release line.
+  asset_repository="$(release_repository "$service" "$VERSION")"
+  python3 - "$release_dir/release.json" "${UPSTREAM_ASSET_URL:-}" "${UPSTREAM_ASSET_SHA256:-}" "$asset_repository" <<'PYASSET'
 import base64, json, re, sys, urllib.request
-path, url, digest = sys.argv[1:]
+path, url, digest, repository = sys.argv[1:]
 with open(path, encoding="utf-8") as stream:
     data = json.load(stream)
 version = data["version"]
 name = f"postgrest-{version}-macos-aarch64.tar.xz"
-expected = f"https://github.com/PostgREST/postgrest/releases/download/{version}/{name}"
+expected = f"https://github.com/{repository}/releases/download/{version}/{name}"
 if not url or not digest:
-    request = urllib.request.Request(f"https://api.github.com/repos/PostgREST/postgrest/releases/tags/{version}", headers={"Accept": "application/vnd.github+json"})
+    request = urllib.request.Request(f"https://api.github.com/repos/{repository}/releases/tags/{version}", headers={"Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(request) as response:
         assets = [a for a in json.load(response)["assets"] if a["name"] == name]
     if len(assets) != 1:

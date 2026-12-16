@@ -285,6 +285,12 @@ jobs:
               "$SERVICE" "$VERSION" "$tag_pattern" >&2
             exit 1
           fi
+          # A release line may name its own repository: PostgREST releases
+          # come from upstream and from Supabase's fork.
+          upstream_repository="$(
+            bash -c 'source scripts/lib.sh && release_repository "$1" "$2"' \
+              _ "$SERVICE" "$VERSION"
+          )"
 
           source_ref="$VERSION"
           upstream_release_tag="$VERSION"
@@ -473,6 +479,16 @@ jobs:
             printf "%s" "$SOURCE_DIR"
           ')"
           git submodule update --init --depth 1 "$source_dir"
+          # The submodule follows the service repository. A release line
+          # published from another repository (PostgREST's fork) fetches its
+          # tag from there, and the recorded source origin names it.
+          source_url="https://github.com/$(
+            bash -c 'source scripts/lib.sh && release_repository "$1" "$2"' \
+              _ "$SERVICE" "$VERSION"
+          )"
+          if [[ "$(git -C "$source_dir" remote get-url origin)" != "$source_url" ]]; then
+            git -C "$source_dir" remote set-url origin "$source_url"
+          fi
 
           if ! git -C "$source_dir" rev-parse --verify --quiet "$SOURCE_REF^{commit}" >/dev/null; then
             if [[ "$SOURCE_REF" =~ ^[0-9a-f]{40}$ ]]; then

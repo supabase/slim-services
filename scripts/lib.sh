@@ -192,6 +192,37 @@ load_recipe() {
   source "$recipe"
 }
 
+# GitHub repository that publishes VERSION of SERVICE, per the release policy
+# (SERVICE_RELEASE_CONFIG, default .github/service-release-sources.json): the
+# `repository` of the release line whose tag_pattern matches VERSION, else the
+# service's own `repository`. A service released from several repositories
+# (PostgREST: upstream and Supabase's fork) gives each line its repository.
+release_repository() {
+  local service="$1"
+  local version="$2"
+  require_cmd python3
+  python3 - "${SERVICE_RELEASE_CONFIG:-$ROOT_DIR/.github/service-release-sources.json}" \
+    "$service" "$version" <<'PY'
+import json
+import re
+import sys
+
+config_file, service, version = sys.argv[1:]
+with open(config_file, encoding="utf-8") as stream:
+    entry = json.load(stream)["services"].get(service)
+if entry is None:
+    raise SystemExit(f"release policy not found for {service}")
+lines = [
+    line
+    for line in entry.get("release_lines") or []
+    if re.fullmatch(line["tag_pattern"], version)
+]
+if len(lines) > 1:
+    raise SystemExit(f"{service} {version} matches {len(lines)} release lines; expected at most one")
+print(lines[0].get("repository", entry["repository"]) if lines else entry["repository"])
+PY
+}
+
 # Index digest of an immutable version tag. Used when the image tag is
 # not IDENTITY_SOURCE_TAG (the tag SOURCE_IMAGE_DIGEST was recorded for).
 resolve_image_index_digest() {
