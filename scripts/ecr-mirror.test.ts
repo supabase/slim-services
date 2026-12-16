@@ -220,8 +220,10 @@ exit 1
       MIRROR_DISPATCH_TOKEN: "token",
       NATIVE_ARTIFACTS_FILE: natives,
       GITHUB_OUTPUT: output,
+      // Neither run converges further after its first pass, so a zero timeout
+      // settles each one in a single pass instead of busy-polling for a second.
       ECR_MIRROR_POLL_INTERVAL: "0",
-      ECR_MIRROR_TIMEOUT: "1",
+      ECR_MIRROR_TIMEOUT: "0",
     };
 
     const s3Stale = run(["request", "postgrest", "v16.2-r0", DIGEST], { ...env, FAKE_IMAGE: DIGEST });

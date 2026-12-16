@@ -66,6 +66,11 @@ class ReleasePollerTest(unittest.TestCase):
             "v2.129.0\nv2.128.3\nv2.128.2\nv2.128.1\nv2.128.0\n",
             encoding="utf-8",
         )
+        # Per-repository release fixtures: a file named <owner>__<repo> here
+        # overrides the shared `upstream-releases` list for that repository.
+        self.upstream_releases_dir = self.directory / "upstream-releases.d"
+        self.upstream_releases_dir.mkdir()
+        self.release_repos_trace = self.directory / "release-repos-trace"
         self.runs = self.directory / "runs.json"
         self.runs.write_text("[]\n", encoding="utf-8")
         self.published = self.directory / "published"
@@ -102,6 +107,11 @@ class ReleasePollerTest(unittest.TestCase):
             "          prev=\"$arg\"\n"
             "        done\n"
             "        jq -r \"$jq_filter\" \"$FAKE_PUBLISHED_RELEASES\"\n"
+            "        ;;\n"
+            "      *repos/*/releases*)\n"
+            "        repo=$(printf '%s\\n' \"$*\" | sed -n 's#.*repos/\\([^/ ]*\\)/\\([^/ ?]*\\)/releases.*#\\1__\\2#p')\n"
+            "        printf '%s\\n' \"$repo\" >> \"$FAKE_RELEASE_REPOS_TRACE\"\n"
+            "        if [ -f \"$FAKE_UPSTREAM_RELEASES_DIR/$repo\" ]; then cat \"$FAKE_UPSTREAM_RELEASES_DIR/$repo\"; else cat \"$FAKE_UPSTREAM_RELEASES\"; fi\n"
             "        ;;\n"
             "      *) cat \"$FAKE_UPSTREAM_RELEASES\" ;;\n"
             "    esac\n"
@@ -172,6 +182,8 @@ class ReleasePollerTest(unittest.TestCase):
             "FAKE_PUBLISHED_RELEASES": str(self.published),
             "FAKE_RUNS_JSON": str(self.runs),
             "FAKE_UPSTREAM_RELEASES": str(self.upstream_releases),
+            "FAKE_UPSTREAM_RELEASES_DIR": str(self.upstream_releases_dir),
+            "FAKE_RELEASE_REPOS_TRACE": str(self.release_repos_trace),
             "FAKE_COMPOSE_CONTENT": self.compose_content,
             "FAKE_COMPOSE_FAILURE": "1" if compose_failure else "0",
             "FAKE_API_TRACE": str(self.api_trace),
@@ -682,17 +694,8 @@ class ReleasePollerTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("service tag_pattern", result.stderr)
 
-    def test_validation_rejects_release_lines_for_github_services(self):
-        config = json.loads(self.config.read_text(encoding="utf-8"))
-        config["services"]["realtime"]["release_lines"] = [
-            {
-                "tag_pattern": r"^v[0-9]+\.[0-9]+\.[0-9]+$",
-                "release_floor": "v2.128.0",
-            }
-        ]
-        self.config.write_text(json.dumps(config), encoding="utf-8")
-
-        result = subprocess.run(
+    def validate_config(self):
+        return subprocess.run(
             [str(POLLER), "--validate-config"],
             text=True,
             capture_output=True,
@@ -700,8 +703,53 @@ class ReleasePollerTest(unittest.TestCase):
             check=False,
         )
 
+    def test_validation_accepts_release_lines_with_repository_for_github_services(self):
+        config = json.loads(self.config.read_text(encoding="utf-8"))
+        config["services"]["realtime"]["release_lines"] = [
+            {
+                "tag_pattern": r"^v[0-9]+\.[0-9]+\.[0-9]+$",
+                "release_floor": "v2.128.0",
+                "repository": "supabase/realtime",
+            }
+        ]
+        self.config.write_text(json.dumps(config), encoding="utf-8")
+
+        result = self.validate_config()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_validation_rejects_line_repository_for_docker_hub_services(self):
+        production_config = json.loads(
+            (ROOT / ".github" / "service-release-sources.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        postgres = production_config["services"]["postgres"]
+        postgres["release_lines"][0]["repository"] = "supabase/postgres"
+        self.config.write_text(
+            json.dumps({"services": {"postgres": postgres}}), encoding="utf-8"
+        )
+
+        result = self.validate_config()
+
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Docker Hub", result.stderr)
+        self.assertIn("requires GitHub releases", result.stderr)
+
+    def test_validation_rejects_malformed_line_repository(self):
+        config = json.loads(self.config.read_text(encoding="utf-8"))
+        config["services"]["realtime"]["release_lines"] = [
+            {
+                "tag_pattern": r"^v[0-9]+\.[0-9]+\.[0-9]+$",
+                "release_floor": "v2.128.0",
+                "repository": "not-a-repo",
+            }
+        ]
+        self.config.write_text(json.dumps(config), encoding="utf-8")
+
+        result = self.validate_config()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("invalid release_lines[0].repository", result.stderr)
 
     def test_postgres_discovers_only_published_docker_tags(self):
         production_config = json.loads(
@@ -1398,6 +1446,103 @@ class ReleasePollerTest(unittest.TestCase):
         )
         self.upstream_releases.write_text("v14.16\nv14.15\n", encoding="utf-8")
         self.missing_images.write_text("postgrest/postgrest:v14.16\n", encoding="utf-8")
+
+    def configure_postgrest_lines(self):
+        # The production entry: upstream PostgREST owns the even majors and
+        # Supabase's fork the odd ones, each from its own floor.
+        production_config = json.loads(
+            (ROOT / ".github" / "service-release-sources.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.config.write_text(
+            json.dumps(
+                {"services": {"postgrest": production_config["services"]["postgrest"]}}
+            ),
+            encoding="utf-8",
+        )
+        self.write_repository_releases(
+            "PostgREST/postgrest", ["v16.3", "v16.2", "v16.1", "v14.18"]
+        )
+        self.write_repository_releases(
+            "supabase/postgrest",
+            ["v17.2", "v17.1", "v17.0", "v15.4", "v14.5.1", "v14.10"],
+        )
+
+    def write_repository_releases(self, repository, tags):
+        (self.upstream_releases_dir / repository.replace("/", "__")).write_text(
+            "".join(f"{tag}\n" for tag in tags), encoding="utf-8"
+        )
+
+    def dispatched_versions(self):
+        if not self.trace.exists():
+            return []
+        return sorted(
+            line.rsplit("-f version=", 1)[1]
+            for line in self.trace.read_text(encoding="utf-8").splitlines()
+        )
+
+    def test_postgrest_dispatches_each_release_line_from_its_own_repository(self):
+        self.configure_postgrest_lines()
+        result = self.run_poller(service="postgrest", max_dispatches_per_service="10")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.dispatched_versions(), ["v16.2", "v16.3", "v17.1", "v17.2"]
+        )
+        for line in self.trace.read_text(encoding="utf-8").splitlines():
+            self.assertIn("-f service=postgrest -f version=v1", line)
+        self.assertEqual(
+            sorted(set(self.release_repos_trace.read_text(encoding="utf-8").split())),
+            ["PostgREST__postgrest", "supabase__postgrest"],
+        )
+        docker_trace = self.docker_trace.read_text(encoding="utf-8").splitlines()
+        for image in (
+            "supabase/postgrest:v17.1-middleware",
+            "supabase/postgrest:v17.2-middleware",
+            "postgrest/postgrest:v16.2",
+            "postgrest/postgrest:v16.3",
+        ):
+            self.assertIn(image, docker_trace)
+
+    def test_postgrest_reports_a_published_fork_release_without_dispatching_it(self):
+        # Fork versions publish under the plain version, never <version>-middleware.
+        self.configure_postgrest_lines()
+        self.published.write_text(
+            published_jsonl_from_lines("postgrest-v17.1-r0\n"), encoding="utf-8"
+        )
+        result = self.run_poller(service="postgrest", max_dispatches_per_service="10")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "postgrest is already published as a revision of v17.1", result.stdout
+        )
+        self.assertEqual(self.dispatched_versions(), ["v16.2", "v16.3", "v17.2"])
+
+    def test_validation_fails_when_the_fork_floor_is_missing(self):
+        self.configure_postgrest_lines()
+        self.write_repository_releases(
+            "supabase/postgrest", ["v17.2", "v17.0", "v15.4", "v14.10"]
+        )
+        result = self.run_validation("postgrest")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn(
+            "release floor v17.1 was not found in supabase/postgrest",
+            result.stderr,
+        )
+
+    def test_validation_selects_a_floor_and_newest_per_postgrest_line(self):
+        self.configure_postgrest_lines()
+        result = self.run_validation("postgrest")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "postgrest\tv16.2",
+                "postgrest\tv16.3",
+                "postgrest\tv17.1",
+                "postgrest\tv17.2",
+            ],
+        )
 
     def test_validation_image_backend_service_skips_tag_without_upstream_image(self):
         self.configure_postgrest()

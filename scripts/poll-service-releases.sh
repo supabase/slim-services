@@ -3,6 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_FILE="${SERVICE_RELEASE_CONFIG:-$ROOT_DIR/.github/service-release-sources.json}"
+RELEASE_TAGS_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/slim-release-tags.XXXXXX")"
+trap 'rm -rf "$RELEASE_TAGS_ROOT"' EXIT
 TARGET_REPOSITORY="${GITHUB_REPOSITORY:-supabase/slim-services}"
 TARGET_REF="${SERVICE_RELEASE_REF:-${GITHUB_REF_NAME:-main}}"
 TARGET_WORKFLOW="${SERVICE_RELEASE_WORKFLOW:-service-release.yml}"
@@ -95,9 +97,9 @@ for service, config in services.items():
                 f"{release_floor}"
             )
     if release_lines is not None:
-        if release_source != "dockerhub":
+        if release_source not in {"github", "dockerhub"}:
             raise SystemExit(
-                f"release_lines requires Docker Hub releases for {service}"
+                f"release_lines requires GitHub or Docker Hub releases for {service}"
             )
         if not isinstance(release_lines, list) or not release_lines:
             raise SystemExit(f"release_lines must be a non-empty list for {service}")
@@ -126,6 +128,17 @@ for service, config in services.items():
                 raise SystemExit(
                     f"release_lines[{index}].release_floor must match the service tag_pattern for {service}: {line_floor}"
                 )
+            if "repository" in line:
+                if release_source != "github":
+                    raise SystemExit(
+                        f"release_lines[{index}].repository requires GitHub releases for {service}"
+                    )
+                if not isinstance(line["repository"], str) or not re.fullmatch(
+                    r"[^/]+/[^/]+", line["repository"]
+                ):
+                    raise SystemExit(
+                        f"invalid release_lines[{index}].repository for {service}: {line['repository']}"
+                    )
     if release_source not in {"github", "dockerhub", "github-compose"}:
         raise SystemExit(f"unsupported release source for {service}: {release_source}")
     artifact_source = config.get("artifact_source", "source")
@@ -644,24 +657,54 @@ PY
       continue
     fi
   else
-    if ! release_tags="$(
-      gh api --paginate "repos/$upstream_repository/releases?per_page=100" \
-        --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name'
-    )"; then
-      printf 'could not query stable releases for %s (%s); continuing\n' \
-        "$service" "$upstream_repository" >&2
+    # Each release line may name its own repository; lines without one, and
+    # services without lines, read the service repository.
+    release_repositories="$(
+      python3 - "$upstream_repository" "$release_lines_json" <<'PY'
+import json
+import sys
+
+service_repository, release_lines_raw = sys.argv[1:]
+lines = json.loads(release_lines_raw) or [{}]
+print(*dict.fromkeys(line.get("repository", service_repository) for line in lines), sep="\n")
+PY
+    )"
+    # One file of stable release tags per repository, named owner__repo.
+    release_tags_dir="$RELEASE_TAGS_ROOT/$service"
+    mkdir -p "$release_tags_dir"
+    release_tags_complete=1
+    while IFS= read -r line_repository; do
+      if ! gh api --paginate "repos/$line_repository/releases?per_page=100" \
+        --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' \
+        > "$release_tags_dir/${line_repository/\//__}"; then
+        printf 'could not query stable releases for %s (%s); continuing\n' \
+          "$service" "$line_repository" >&2
+        release_tags_complete=0
+        break
+      fi
+    done <<< "$release_repositories"
+    if [[ "$release_tags_complete" != 1 ]]; then
       abort_if_validating "$service"
       continue
     fi
 
-    if ! versions="$(RELEASE_TAGS="$release_tags" python3 - "$tag_pattern" "$release_floor" <<'PY'
+    if ! versions="$(python3 - \
+      "$release_tags_dir" \
+      "$upstream_repository" \
+      "$tag_pattern" \
+      "$release_floor" \
+      "$release_lines_json" <<'PY'
+import json
 import os
 import re
 import sys
 
-pattern_raw, release_floor = sys.argv[1:]
-release_tags = os.environ["RELEASE_TAGS"]
-pattern = re.compile(pattern_raw)
+tags_dir, service_repository, pattern_raw, release_floor, release_lines_raw = sys.argv[1:]
+lines = json.loads(release_lines_raw) or [
+    {"tag_pattern": pattern_raw, "release_floor": release_floor}
+]
+service_pattern = re.compile(pattern_raw)
+line_patterns = [re.compile(line["tag_pattern"]) for line in lines]
 
 def version_key(value):
     return tuple(
@@ -669,26 +712,31 @@ def version_key(value):
         for part in re.findall(r"\d+|\D+", value)
     )
 
-candidates = {
-    line.strip()
-    for line in release_tags.splitlines()
-    if pattern.fullmatch(line.strip())
-}
-if release_floor not in candidates:
-    raise SystemExit(1)
-floor_key = version_key(release_floor)
-eligible = {candidate for candidate in candidates if version_key(candidate) >= floor_key}
-print(
-    *sorted(
-        eligible,
-        key=version_key,
-    ),
-    sep="\n",
-)
+eligible = set()
+for line, line_pattern in zip(lines, line_patterns):
+    repository = line.get("repository", service_repository)
+    tags_path = os.path.join(tags_dir, repository.replace("/", "__"))
+    with open(tags_path, encoding="utf-8") as stream:
+        tags = {tag.strip() for tag in stream if tag.strip()}
+    candidates = {
+        tag for tag in tags if service_pattern.fullmatch(tag) and line_pattern.fullmatch(tag)
+    }
+    if line["release_floor"] not in candidates:
+        raise SystemExit(
+            f"release floor {line['release_floor']} was not found in {repository}"
+        )
+    floor_key = version_key(line["release_floor"])
+    eligible |= {candidate for candidate in candidates if version_key(candidate) >= floor_key}
+for candidate in eligible:
+    matching = sum(bool(pattern.fullmatch(candidate)) for pattern in line_patterns)
+    if matching != 1:
+        raise SystemExit(
+            f"candidate {candidate} matched {matching} release lines; expected exactly one"
+        )
+print(*sorted(eligible, key=version_key), sep="\n")
 PY
     )"; then
-      printf 'release floor %s was not found for %s (%s); continuing\n' \
-        "$release_floor" "$service" "$upstream_repository" >&2
+      printf 'could not reconcile stable releases for %s; continuing\n' "$service" >&2
       abort_if_validating "$service"
       continue
     fi

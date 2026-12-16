@@ -133,7 +133,13 @@ for service, display in zip(services, displays):
         selected = []
         for line in lines:
             pattern = re.compile(line["tag_pattern"])
-            label = postgres_line_label(line["tag_pattern"]) if service == "postgres" else display
+            if service == "postgres":
+                label = postgres_line_label(line["tag_pattern"])
+            elif "repository" in line:
+                # A line released from its own repository.
+                label = f"{display} ({line['repository']})"
+            else:
+                label = display
             selected.append(
                 (label, newest_in_line(linux, pattern), newest_in_line(darwin, pattern))
             )

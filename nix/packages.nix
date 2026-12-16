@@ -193,6 +193,8 @@ let
         version = releaseVersion;
         assetUrl = releaseData.assetUrl or (throw "postgrest release requires assetUrl");
         assetHash = releaseData.assetHash or (throw "postgrest release requires assetHash");
+        botanVersion = releaseData.botanVersion or null;
+        hashes = releaseHashes;
       };
       # Edge Runtime's source flake owns its nixpkgs input. Reuse that exact
       # package set so its Rust toolchain and native dependency versions stay

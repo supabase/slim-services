@@ -9,7 +9,17 @@
     "postgrest": {
       "repository": "PostgREST/postgrest",
       "tag_pattern": "^v[0-9]+\\.[0-9]+$",
-      "release_floor": "v16.2",
+      "release_lines": [
+        {
+          "tag_pattern": "^v[0-9]*[02468]\\.[0-9]+$",
+          "release_floor": "v16.2"
+        },
+        {
+          "repository": "supabase/postgrest",
+          "tag_pattern": "^v[0-9]*[13579]\\.[0-9]+$",
+          "release_floor": "v17.1"
+        }
+      ],
       "poll": true
     },
     "realtime": {
