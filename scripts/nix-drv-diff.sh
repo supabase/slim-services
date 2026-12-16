@@ -88,11 +88,9 @@ trap 'rm -rf "$work_dir"' EXIT
 
 # Runtime input: the exact release.json and source/ a build would evaluate,
 # minus the dependency hashes. They only pin fixed-output fetches whose
-# placeholders (fakeHash) evaluate to a stable derivation.
-if [[ "$service" == postgrest ]]; then
-  export UPSTREAM_ASSET_URL="${UPSTREAM_ASSET_URL:-https://github.com/$(release_repository "$service" "$VERSION")/releases/download/$VERSION/postgrest-$VERSION-macos-aarch64.tar.xz}"
-  export UPSTREAM_ASSET_SHA256="${UPSTREAM_ASSET_SHA256:-0000000000000000000000000000000000000000000000000000000000000000}"
-fi
+# placeholders (fakeHash) evaluate to a stable derivation. PostgREST resolves
+# its real macOS release asset, as a build does: the derivation depends on
+# the libraries that binary links.
 runtime_release="$work_dir/runtime-release"
 log "preparing $service $VERSION release input" >&2
 "$ROOT_DIR/scripts/prepare-nix-release.sh" "$service" "$VERSION" "$runtime_release" >&2 \

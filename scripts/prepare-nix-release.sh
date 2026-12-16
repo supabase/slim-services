@@ -19,7 +19,8 @@ SOURCE_DIR (relative to this repository), which must be clean and at SOURCE_REF.
 SLIM_SOURCE_CHECKOUT overrides that location with an absolute path.
 Services released from a snapshot read UPSTREAM_ASSETS_FILE instead.
 PostgREST resolves its release asset from GitHub unless UPSTREAM_ASSET_URL
-and UPSTREAM_ASSET_SHA256 are both set.
+and UPSTREAM_ASSET_SHA256 are both set. It downloads the asset, verifies the
+digest, and records botanVersion when the binary links Botan (Supabase's fork).
 HELP
 }
 [[ "${1:-}" == -h || "${1:-}" == --help ]] && { usage; exit 0; }
@@ -111,10 +112,9 @@ PYMETA
 esac
 
 if [[ "$service" == postgrest ]]; then
-  # Upstream or Supabase's fork, per the version's release line.
   asset_repository="$(release_repository "$service" "$VERSION")"
   python3 - "$release_dir/release.json" "${UPSTREAM_ASSET_URL:-}" "${UPSTREAM_ASSET_SHA256:-}" "$asset_repository" <<'PYASSET'
-import base64, json, re, sys, urllib.request
+import base64, hashlib, io, json, posixpath, re, struct, sys, tarfile, urllib.request
 path, url, digest, repository = sys.argv[1:]
 with open(path, encoding="utf-8") as stream:
     data = json.load(stream)
@@ -130,7 +130,73 @@ if not url or not digest:
     url, digest = assets[0]["browser_download_url"], assets[0].get("digest", "").removeprefix("sha256:")
 if url != expected or re.fullmatch("[0-9a-f]{64}", digest) is None:
     raise SystemExit("invalid PostgREST release asset URL or SHA-256")
+
+# The release binary may link Botan from Homebrew (Supabase's fork does). Botan
+# encodes its minor version in the dylib name because its ABI is not stable
+# across minors, so the exact Botan release must be rebuilt and bundled. Read it
+# from the load commands of this exact version's binary rather than assuming it.
+# This runs on Linux too, so parse the Mach-O directly instead of using otool.
+MH_MAGIC_64 = 0xFEEDFACF
+LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB = 0xC, 0x80000018, 0x8000001F
+DYLIB_COMMANDS = {LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB}
+BOTAN_DYLIB = re.compile(r"libbotan-3\.(\d+)\.dylib")
+
+def botan_version(binary):
+    if len(binary) < 32:
+        raise SystemExit("postgrest binary is too small to be a Mach-O file")
+    magic = struct.unpack_from("<I", binary, 0)[0]
+    if magic != MH_MAGIC_64:
+        raise SystemExit(f"postgrest binary must be a thin 64-bit little-endian Mach-O (magic 0x{magic:08x})")
+    ncmds, sizeofcmds = struct.unpack_from("<II", binary, 16)
+    end = 32 + sizeofcmds
+    if end > len(binary):
+        raise SystemExit("postgrest Mach-O load commands are truncated")
+    found = []
+    offset = 32
+    for _ in range(ncmds):
+        if offset + 8 > end:
+            raise SystemExit("postgrest Mach-O load commands are malformed")
+        cmd, size = struct.unpack_from("<II", binary, offset)
+        if size < 8 or offset + size > end:
+            raise SystemExit("postgrest Mach-O load command has an invalid size")
+        if cmd in DYLIB_COMMANDS:
+            if size < 24:
+                raise SystemExit("postgrest Mach-O dylib command is too small")
+            name_offset, _, current, _ = struct.unpack_from("<IIII", binary, offset + 8)
+            if not 24 <= name_offset < size:
+                raise SystemExit("postgrest Mach-O dylib name is out of range")
+            dylib = binary[offset + name_offset:offset + size].split(b"\0", 1)[0].decode("utf-8", "replace")
+            base = posixpath.basename(dylib)
+            if "botan" in base.lower():
+                match = BOTAN_DYLIB.fullmatch(base)
+                if match is None:
+                    raise SystemExit(f"unrecognized Botan dylib reference {dylib}")
+                found.append((dylib, int(match.group(1)), current))
+        offset += size
+    if not found:
+        return None
+    if len(found) > 1:
+        raise SystemExit("postgrest links more than one Botan dylib: " + ", ".join(f[0] for f in found))
+    dylib, minor, current = found[0]
+    major_field, minor_field, patch = current >> 16, (current >> 8) & 0xFF, current & 0xFF
+    if major_field != 3000 + minor or minor_field != minor:
+        raise SystemExit(f"{dylib} current version {major_field}.{minor_field}.{patch} does not match Botan 3.{minor}")
+    return f"3.{minor}.{patch}"
+
+with urllib.request.urlopen(url) as response:
+    archive = response.read()
+if hashlib.sha256(archive).hexdigest() != digest:
+    raise SystemExit("PostgREST release asset does not match its SHA-256")
+with tarfile.open(fileobj=io.BytesIO(archive), mode="r:xz") as tar:
+    members = [m for m in tar.getmembers() if m.isfile() and posixpath.normpath(m.name) == "postgrest"]
+    if len(members) != 1:
+        raise SystemExit(f"expected one postgrest binary in {name}")
+    binary = tar.extractfile(members[0]).read()
+botan = botan_version(binary)
+
 data.update(assetUrl=url, assetHash="sha256-" + base64.b64encode(bytes.fromhex(digest)).decode("ascii"))
+if botan is not None:
+    data["botanVersion"] = botan
 with open(path, "w", encoding="utf-8") as stream:
     json.dump(data, stream, indent=2)
     stream.write("\n")

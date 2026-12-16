@@ -5,9 +5,12 @@ python3 - "$ROOT_DIR" <<'PY'
 import json
 import os
 import pathlib
+import io
 import shutil
+import struct
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 
@@ -432,6 +435,121 @@ sys.exit(1)
         self.assertFalse((self.repo / "artifacts/auth/v1.0.0/linux-amd64/rootfs").exists())
         calls = [json.loads(line) for line in self.trace.read_text().splitlines()]
         self.assertEqual(len(calls), 1)
+
+
+class PostgrestAssetTest(unittest.TestCase):
+    """prepare-nix-release.sh reads the Botan version a PostgREST release binary links."""
+
+    LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB = 0xC, 0x80000018
+    BOTAN_13 = "/opt/homebrew/opt/botan/lib/libbotan-3.13.dylib"
+    BOTAN_14 = "/opt/homebrew/opt/botan/lib/libbotan-3.14.dylib"
+    SYSTEM = ("/usr/lib/libSystem.B.dylib", (1351, 0, 0))
+    PG = ("@rpath/libpq.5.dylib", (5, 0, 0))
+
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="slim-postgrest-asset-test."))
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.repo = self.tmp / "repo"
+        (self.repo / "services/postgrest").mkdir(parents=True)
+        (self.repo / "scripts").symlink_to(ROOT / "scripts")
+        (self.repo / "services/postgrest/recipe.env").write_text(
+            'SOURCE_DIR="sources/postgrest"\nSOURCE_REF="${SOURCE_REF:-v17.1}"\n')
+        source = self.repo / "sources/postgrest"
+        source.mkdir(parents=True)
+        for args in (("init", "-q"), ("config", "user.name", "Fixture"),
+                     ("config", "user.email", "fixture@example.test")):
+            subprocess.check_call(["git", "-C", str(source), *args])
+        (source / "version.txt").write_text("postgrest")
+        for args in (("add", "version.txt"), ("commit", "-qm", "fixture"),
+                     ("tag", "v16.8"), ("tag", "v17.1")):
+            subprocess.check_call(["git", "-C", str(source), *args])
+        # The release asset URL is validated against GitHub, so serve the
+        # fixture archive by answering that exact URL from urllib.
+        shim = self.tmp / "shim"
+        shim.mkdir()
+        (shim / "sitecustomize.py").write_text(
+            "import os, urllib.request\n"
+            "_urlopen = urllib.request.urlopen\n"
+            "def urlopen(request, *args, **kwargs):\n"
+            "    url = request if isinstance(request, str) else request.full_url\n"
+            "    if url == os.environ.get('FAKE_ASSET_URL'):\n"
+            "        return open(os.environ['FAKE_ASSET_FILE'], 'rb')\n"
+            "    return _urlopen(request, *args, **kwargs)\n"
+            "urllib.request.urlopen = urlopen\n")
+        self.shim = shim
+
+    def macho(self, dylibs, magic=0xFEEDFACF):
+        commands = b""
+        for name, (x, y, z), *cmd in dylibs:
+            raw = name.encode() + b"\0"
+            raw += b"\0" * (-len(raw) % 8)
+            commands += struct.pack("<IIIIII", cmd[0] if cmd else self.LC_LOAD_DYLIB,
+                                    24 + len(raw), 24, 2, x << 16 | y << 8 | z, 0x10000) + raw
+        header = struct.pack("<IIIIIIII", magic, 0x0100000C, 0, 2, len(dylibs), len(commands), 0, 0)
+        return header + commands + b"\0" * 32
+
+    def prepare(self, version, binary, digest=None):
+        repository = "supabase/postgrest" if int(version[1:].split(".")[0]) % 2 else "PostgREST/postgrest"
+        name = f"postgrest-{version}-macos-aarch64.tar.xz"
+        archive = self.tmp / name
+        with tarfile.open(archive, "w:xz") as tar:
+            for member, content in (("README", b"readme"), ("postgrest", binary)):
+                info = tarfile.TarInfo(member)
+                info.size = len(content)
+                info.mode = 0o755
+                tar.addfile(info, io.BytesIO(content))
+        url = f"https://github.com/{repository}/releases/download/{version}/{name}"
+        sha = digest or __import__("hashlib").sha256(archive.read_bytes()).hexdigest()
+        release_dir = self.tmp / f"release-{version}"
+        env = dict(os.environ, SOURCE_REF=version, UPSTREAM_ASSET_URL=url, UPSTREAM_ASSET_SHA256=sha,
+                   FAKE_ASSET_URL=url, FAKE_ASSET_FILE=str(archive), PYTHONPATH=str(self.shim),
+                   SERVICE_RELEASE_CONFIG=str(ROOT / ".github/service-release-sources.json"))
+        result = subprocess.run(["bash", str(self.repo / "scripts/prepare-nix-release.sh"),
+                                 "postgrest", version, str(release_dir)],
+                                env=env, text=True, capture_output=True)
+        release = release_dir / "release.json"
+        return result, json.loads(release.read_text()) if release.exists() else None
+
+    def assert_prepared(self, result, release):
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertTrue(release["assetUrl"].endswith(".tar.xz"))
+        self.assertTrue(release["assetHash"].startswith("sha256-"))
+
+    def test_fork_binary_linking_botan_records_its_exact_version(self):
+        result, release = self.prepare("v17.1", self.macho([self.SYSTEM, self.PG, (self.BOTAN_13, (3013, 13, 0))]))
+        self.assert_prepared(result, release)
+        self.assertEqual(release["botanVersion"], "3.13.0")
+        result, release = self.prepare("v17.1", self.macho([(self.BOTAN_14, (3014, 14, 1), self.LC_LOAD_WEAK_DYLIB)]))
+        self.assert_prepared(result, release)
+        self.assertEqual(release["botanVersion"], "3.14.1")
+
+    def test_binary_without_botan_records_none(self):
+        result, release = self.prepare("v16.8", self.macho([self.SYSTEM, self.PG]))
+        self.assert_prepared(result, release)
+        self.assertNotIn("botanVersion", release)
+
+    def assert_rejected(self, binary, message, digest=None):
+        result, release = self.prepare("v17.1", binary, digest)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(message, result.stderr)
+        self.assertNotIn("botanVersion", release or {})
+        self.assertNotIn("assetHash", release or {})
+
+    def test_botan_current_version_must_match_the_dylib_name(self):
+        for current in ((3014, 13, 0), (3013, 14, 0)):
+            with self.subTest(current=current):
+                self.assert_rejected(self.macho([(self.BOTAN_13, current)]), "does not match Botan 3.13")
+
+    def test_more_than_one_botan_reference_fails(self):
+        self.assert_rejected(self.macho([(self.BOTAN_13, (3013, 13, 0)), (self.BOTAN_14, (3014, 14, 1))]),
+                             "more than one Botan dylib")
+
+    def test_non_thin_64_bit_binary_fails(self):
+        self.assert_rejected(self.macho([self.PG], magic=0xFEEDFACE), "thin 64-bit")
+        self.assert_rejected(b"\xca\xfe\xba\xbe" + b"\0" * 60, "thin 64-bit")
+
+    def test_asset_bytes_must_match_the_digest(self):
+        self.assert_rejected(self.macho([self.PG]), "does not match its SHA-256", digest="0" * 64)
 
 unittest.main()
 PY
