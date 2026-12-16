@@ -3,6 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_FILE="${SERVICE_RELEASE_CONFIG:-$ROOT_DIR/.github/service-release-sources.json}"
+RELEASE_TAGS_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/slim-release-tags.XXXXXX")"
+trap 'rm -rf "$RELEASE_TAGS_ROOT"' EXIT
 TARGET_REPOSITORY="${GITHUB_REPOSITORY:-supabase/slim-services}"
 TARGET_REF="${SERVICE_RELEASE_REF:-${GITHUB_REF_NAME:-main}}"
 TARGET_WORKFLOW="${SERVICE_RELEASE_WORKFLOW:-service-release.yml}"
@@ -655,9 +657,8 @@ PY
       continue
     fi
   else
-    # Each release line may name its own repository (PostgREST: upstream and
-    # Supabase's fork); lines without one, and services without lines, read
-    # the service repository.
+    # Each release line may name its own repository; lines without one, and
+    # services without lines, read the service repository.
     release_repositories="$(
       python3 - "$upstream_repository" "$release_lines_json" <<'PY'
 import json
@@ -668,39 +669,27 @@ lines = json.loads(release_lines_raw) or [{}]
 print(*dict.fromkeys(line.get("repository", service_repository) for line in lines), sep="\n")
 PY
     )"
-    release_tags_by_repository="{}"
+    # One file of stable release tags per repository, named owner__repo.
+    release_tags_dir="$RELEASE_TAGS_ROOT/$service"
+    mkdir -p "$release_tags_dir"
+    release_tags_complete=1
     while IFS= read -r line_repository; do
-      if ! release_tags="$(
-        gh api --paginate "repos/$line_repository/releases?per_page=100" \
-          --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name'
-      )"; then
+      if ! gh api --paginate "repos/$line_repository/releases?per_page=100" \
+        --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' \
+        > "$release_tags_dir/${line_repository/\//__}"; then
         printf 'could not query stable releases for %s (%s); continuing\n' \
           "$service" "$line_repository" >&2
-        release_tags_by_repository=""
+        release_tags_complete=0
         break
       fi
-      release_tags_by_repository="$(
-        RELEASE_TAGS="$release_tags" TAGS_BY_REPOSITORY="$release_tags_by_repository" \
-          python3 - "$line_repository" <<'PY'
-import json
-import os
-import sys
-
-repository = sys.argv[1]
-tags_by_repository = json.loads(os.environ["TAGS_BY_REPOSITORY"])
-tags_by_repository[repository] = [
-    line.strip() for line in os.environ["RELEASE_TAGS"].splitlines() if line.strip()
-]
-print(json.dumps(tags_by_repository, separators=(",", ":")))
-PY
-      )"
     done <<< "$release_repositories"
-    if [[ -z "$release_tags_by_repository" ]]; then
+    if [[ "$release_tags_complete" != 1 ]]; then
       abort_if_validating "$service"
       continue
     fi
 
-    if ! versions="$(TAGS_BY_REPOSITORY="$release_tags_by_repository" python3 - \
+    if ! versions="$(python3 - \
+      "$release_tags_dir" \
       "$upstream_repository" \
       "$tag_pattern" \
       "$release_floor" \
@@ -710,8 +699,7 @@ import os
 import re
 import sys
 
-service_repository, pattern_raw, release_floor, release_lines_raw = sys.argv[1:]
-tags_by_repository = json.loads(os.environ["TAGS_BY_REPOSITORY"])
+tags_dir, service_repository, pattern_raw, release_floor, release_lines_raw = sys.argv[1:]
 lines = json.loads(release_lines_raw) or [
     {"tag_pattern": pattern_raw, "release_floor": release_floor}
 ]
@@ -727,10 +715,11 @@ def version_key(value):
 eligible = set()
 for line, line_pattern in zip(lines, line_patterns):
     repository = line.get("repository", service_repository)
+    tags_path = os.path.join(tags_dir, repository.replace("/", "__"))
+    with open(tags_path, encoding="utf-8") as stream:
+        tags = {tag.strip() for tag in stream if tag.strip()}
     candidates = {
-        tag
-        for tag in tags_by_repository[repository]
-        if service_pattern.fullmatch(tag) and line_pattern.fullmatch(tag)
+        tag for tag in tags if service_pattern.fullmatch(tag) and line_pattern.fullmatch(tag)
     }
     if line["release_floor"] not in candidates:
         raise SystemExit(

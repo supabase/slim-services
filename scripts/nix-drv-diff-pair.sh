@@ -83,7 +83,7 @@ case "$artifact_source" in
         || { printf '[slim] ERROR: could not resolve the %s %s source ref\n' "$service" "$VERSION" >&2; exit 1; }
     else
       SOURCE_REF="$VERSION"
-      # A release line may name its own repository (PostgREST's fork).
+      # A release line may name its own repository.
       repository="$(release_repository "$service" "$VERSION")"
     fi
     export SOURCE_REF

@@ -136,7 +136,7 @@ for service, display in zip(services, displays):
             if service == "postgres":
                 label = postgres_line_label(line["tag_pattern"])
             elif "repository" in line:
-                # A line released from its own repository (the PostgREST fork).
+                # A line released from its own repository.
                 label = f"{display} ({line['repository']})"
             else:
                 label = display

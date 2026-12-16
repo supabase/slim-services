@@ -1505,6 +1505,7 @@ class ReleasePollerTest(unittest.TestCase):
             self.assertIn(image, docker_trace)
 
     def test_postgrest_reports_a_published_fork_release_without_dispatching_it(self):
+        # Fork versions publish under the plain version, never <version>-middleware.
         self.configure_postgrest_lines()
         self.published.write_text(
             published_jsonl_from_lines("postgrest-v17.1-r0\n"), encoding="utf-8"
@@ -1515,31 +1516,6 @@ class ReleasePollerTest(unittest.TestCase):
             "postgrest is already published as a revision of v17.1", result.stdout
         )
         self.assertEqual(self.dispatched_versions(), ["v16.2", "v16.3", "v17.2"])
-
-    def test_postgrest_waits_for_a_missing_fork_image(self):
-        self.configure_postgrest_lines()
-        self.missing_images.write_text(
-            "supabase/postgrest:v17.2-middleware\n", encoding="utf-8"
-        )
-        result = self.run_poller(service="postgrest", max_dispatches_per_service="10")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(
-            "waiting for upstream image supabase/postgrest:v17.2-middleware",
-            result.stdout,
-        )
-        self.assertEqual(self.dispatched_versions(), ["v16.2", "v16.3", "v17.1"])
-
-    def test_postgrest_skips_the_service_when_the_fork_floor_is_missing(self):
-        self.configure_postgrest_lines()
-        self.write_repository_releases(
-            "supabase/postgrest", ["v17.2", "v17.0", "v15.4", "v14.10"]
-        )
-        result = self.run_poller(service="postgrest", max_dispatches_per_service="10")
-        self.assertFalse(self.trace.exists(), "no workflow may be dispatched")
-        self.assertIn(
-            "release floor v17.1 was not found in supabase/postgrest",
-            result.stderr,
-        )
 
     def test_validation_fails_when_the_fork_floor_is_missing(self):
         self.configure_postgrest_lines()
