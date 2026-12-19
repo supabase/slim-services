@@ -10,7 +10,7 @@ This repo asks a simple question, on three axes:
 
 <!-- generated:release-summary:begin -->
 For the latest published Linux ARM64 release set (13 rows), upstream images
-total **3758.7 MiB** compressed; the slim set totals **790.9 MiB** (**79.0%**
+total **3760.3 MiB** compressed; the slim set totals **790.9 MiB** (**79.0%**
 smaller — exact numbers below). Every published service also has measured
 steady-state RSS and idle-CPU numbers. These isolated service smoke
 measurements do not establish complete Dockerless CLI-stack behavior or a
@@ -79,7 +79,7 @@ unavailable on Docker Hub.
 | PostgREST (supabase/postgrest) | `v17.2` | `24.2 MiB` | `8.8 MiB` | `63.6%` | `14.3 MiB` | `0.05%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v17.2-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.200.0` | `28.0 MiB` | `12.7 MiB` | `54.7%` | `9.9 MiB` | `0.32%` | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.192.3` | `117.2 MiB` | `24.6 MiB` | `79.0%` | `192.9 MiB` | `0.18%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.192.3-r0) · [report](services/realtime/REPORT.md) |
-| Storage | `v1.112.9` | `217.8 MiB` | `59.7 MiB` | `72.6%` | `196.8 MiB` | `3.43%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.9-r0) · [report](services/storage/REPORT.md) |
+| Storage | `v1.112.12` | `219.4 MiB` | `59.7 MiB` | `72.8%` | `194.9 MiB` | `3.35%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.12-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.83.0` (no-AI) | `350.5 MiB` | `46.0 MiB` | `86.9%` | `18.5 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.83.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.14-sha-342e6e2` | `306.5 MiB` | `90.9 MiB` | `70.3%` | `260.3 MiB` | `3.25%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.14-sha-342e6e2-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.57.1` | `167.7 MiB` | `70.7 MiB` | `57.8%` | `565.3 MiB` | `0.54%` | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.57.1-r0) · [report](services/analytics/REPORT.md) |
@@ -131,7 +131,7 @@ define the runtime floor.
 | PostgREST (supabase/postgrest) | `v17.2` | `17.3 MiB` | `87.5 MiB` | `132.7 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v17.2-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.200.0` | `9.9 MiB` | `35.6 MiB` | `30.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.192.3` | `12.4 MiB` | `50.4 MiB` | `227.9 MiB` | `0.13%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.192.3-r0) · [report](services/realtime/REPORT.md) |
-| Storage | `v1.112.9` | `40.7 MiB` | `171.3 MiB` | `275.0 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.9-r0) · [report](services/storage/REPORT.md) |
+| Storage | `v1.112.12` | `40.7 MiB` | `171.3 MiB` | `261.2 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.12-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.83.0` | `39.9 MiB` | `161.1 MiB` | `57.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.83.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.14-sha-342e6e2` | `65.9 MiB` | `289.7 MiB` | `370.5 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.14-sha-342e6e2-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.57.1` | `43.9 MiB` | `219.4 MiB` | `567.9 MiB` | `0.27%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.57.1-r0) · [report](services/analytics/REPORT.md) |
