@@ -221,15 +221,14 @@ describe("sweepBotPrs provenance", () => {
     ]);
   });
 
-  test("approves a dependabot branch pushed only by dependabot", async () => {
+  test("queues a dependabot branch and leaves the approval to a maintainer", async () => {
     const { io, writes } = fakeIo([
       pr({ headRef: ACTIONS_BUMP, authorLogin: DEPENDABOT }),
     ]);
 
     await run(io);
 
-    expect(writes).toContain("approve:1");
-    expect(writes).toContain("queue:1");
+    expect(writes).toEqual(["queue:1"]);
   });
 
   test("withholds approval after a human pushed to the branch", async () => {
@@ -693,7 +692,7 @@ describe("sweepBotPrs idempotence and modes", () => {
     expect(entries[0]).toMatchObject({ number: 1, verdict: "error", error: "io failure on #1" });
     expect(entries[0]?.guardViolation).toBe(false);
     expect(entries[1]).toMatchObject({ number: 2, verdict: "trusted" });
-    expect(writes).toContain("approve:2");
+    expect(writes).toEqual(["queue:2"]);
   });
 });
 

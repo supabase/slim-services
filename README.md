@@ -478,9 +478,11 @@ trigger it directly (runs started by the built-in Actions token emit no
 `workflow_run`), so the hourly schedule picks them up. It uses the repository's
 GitHub App credentials because the organization does not allow the built-in
 Actions token to create pull requests. The hourly
-`.github/workflows/bot-pr-auto-merge.yml` sweep approves that pull request as
-`supabase-oss` (a `README.md` code owner) and enables auto-merge; the merge
-queue lands it once the required repository checks pass.
+`.github/workflows/bot-pr-auto-merge.yml` sweep approves that pull request with
+the approver app and enables auto-merge; the merge queue lands it once the
+required repository checks pass. `README.md` has no code owner, so that approval
+is enough. The sweep also enables auto-merge on Dependabot pull requests, which
+a maintainer approves.
 
 The release workflow rechecks the upstream release policy independently, so a
 manual dispatch cannot publish `main`, another branch, a draft/prerelease, or

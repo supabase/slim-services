@@ -1,5 +1,6 @@
 /**
- * Bot PR sweeper: approves and queues routine bot pull requests against `main`.
+ * Bot PR sweeper: queues routine bot pull requests against `main`, and approves the ones whose
+ * files have no code owner. The others merge once a maintainer approves them.
  *
  * Only a fixed set of bot-owned branch families is eligible, and only while every push to the
  * branch came from that family's bot. A push by anyone else removes the bot approval and
@@ -9,7 +10,8 @@
  */
 import { appendFileSync } from "node:fs";
 
-export const APPROVER_LOGIN = "supabase-oss";
+/** Every app minted by the credential server reviews under this login. */
+export const APPROVER_LOGIN = "supabase-gh-app-delegator[bot]";
 export const BASE_BRANCH = "main";
 
 const SWEEP_APP_LOGIN = "supabase-cli-releaser";
@@ -20,12 +22,22 @@ const MAX_ACTIVITY_PAGES = 10;
 
 export interface BotFamily {
   bot: string;
+  /** Whether the sweep approves the PR, or leaves the approval to a maintainer. */
+  autoApprove: boolean;
   matches: (headRef: string) => boolean;
 }
 
 export const BOT_FAMILIES: readonly BotFamily[] = [
-  { bot: "dependabot[bot]", matches: (ref) => ref.startsWith("dependabot/github_actions/") },
-  { bot: "supabase-cli-releaser[bot]", matches: (ref) => ref === REFRESH_HEAD },
+  {
+    bot: "dependabot[bot]",
+    autoApprove: false,
+    matches: (ref) => ref.startsWith("dependabot/github_actions/"),
+  },
+  {
+    bot: "supabase-cli-releaser[bot]",
+    autoApprove: true,
+    matches: (ref) => ref === REFRESH_HEAD,
+  },
 ];
 
 export interface BotPr {
@@ -116,13 +128,13 @@ export function assertApprovable(
   }
 }
 
-/** The bot that owns the PR's head branch family, or undefined when the PR is not eligible. */
-export function eligibleBot(pr: BotPr, repository: string): string | undefined {
+/** The bot family of the PR's head branch, or undefined when the PR is not eligible. */
+export function eligibleFamily(pr: BotPr, repository: string): BotFamily | undefined {
   if (pr.baseRef !== BASE_BRANCH || pr.headRepo !== repository) {
     return undefined;
   }
   const family = BOT_FAMILIES.find((candidate) => candidate.matches(pr.headRef));
-  return family && family.bot === pr.authorLogin ? family.bot : undefined;
+  return family?.bot === pr.authorLogin ? family : undefined;
 }
 
 /** Classify who pushed the branch, from activity newest first. */
@@ -213,7 +225,7 @@ function toLive(pr: BotPr, state: BotPrState): BotPr {
 async function handlePr(
   io: BotPrIo,
   pr: BotPr,
-  bot: string,
+  { bot, autoApprove }: BotFamily,
   dryRun: boolean,
   actions: string[],
 ): Promise<string> {
@@ -319,7 +331,7 @@ async function handlePr(
   const changed = "pending (changed during sweep)";
 
   assertApprovable(live);
-  if (latest?.state !== "APPROVED") {
+  if (autoApprove && latest?.state !== "APPROVED") {
     const fresh = await recheck();
     if (!fresh) {
       return changed;
@@ -346,13 +358,13 @@ export async function sweepBotPrs(
 ): Promise<BotPrSweepEntry[]> {
   const entries: BotPrSweepEntry[] = [];
   for (const pr of await io.listPrs()) {
-    const bot = eligibleBot(pr, repository);
-    if (!bot) {
+    const family = eligibleFamily(pr, repository);
+    if (!family) {
       continue;
     }
     const actions: string[] = [];
     try {
-      const verdict = await handlePr(io, pr, bot, dryRun, actions);
+      const verdict = await handlePr(io, pr, family, dryRun, actions);
       entries.push({ number: pr.number, headRef: pr.headRef, verdict, actions });
     } catch (error) {
       entries.push({
