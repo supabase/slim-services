@@ -50,6 +50,7 @@ jobs:
           scripts/test-external-release.sh
           scripts/test-external-workflows.sh
           scripts/test-assert-revision-unpublished.sh
+          scripts/test-push-image.sh
           scripts/test-release-revision.sh
           scripts/test-release-results.sh
           scripts/test-dockerhub-release.sh

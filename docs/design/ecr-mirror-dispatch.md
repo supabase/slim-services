@@ -87,8 +87,11 @@ recorded in supabase/cli
    to get a new revision with natives, rather than rebuilding the old one.
 
 Release-time mirroring (`service-release.yml` `mirror-ecr`) always runs
-when publishing: the `plan` job fails the run before any build or push
-work starts if `CLI_MIRROR_DISPATCH_TOKEN` is not configured. A failed or
+when publishing. Dispatches authenticate with a short-lived token of the
+release GitHub App (`GH_APP_CLIENT_ID` / `GH_APP_PRIVATE_KEY`), scoped to
+`contents: write` on `supabase/cli`; the organization rejects long-lived
+fine-grained PATs. The `plan` job fails the run before any build or push
+work starts if that token cannot be minted. A failed or
 unverified image mirror or S3 native copy fails the `mirror-ecr` job and
 the run, but the GitHub Release is still published (with a warning, and
 without the ECR lines in its notes when the image did not verify).
@@ -146,7 +149,7 @@ a failure only once `ECR_MIRROR_REQUIRE_NATIVES=1` is set.
 dispatch above fires before the revision is committed and cannot be used to
 tell the CLI a release exists. Instead, the last step of `publish-release`
 sends a second, independent `repository_dispatch` to the same CLI repository
-(reusing `MIRROR_DISPATCH_REPO` and `CLI_MIRROR_DISPATCH_TOKEN`) once the
+(reusing `MIRROR_DISPATCH_REPO` and the same GitHub App) once the
 GitHub release has been created:
 
 ```json
@@ -163,8 +166,7 @@ GitHub release has been created:
 
 Unlike the mirror dispatch, a failed dispatch fails the run: the release
 already exists by this point, so a failure means the CLI must be told by
-hand, not that anything needs to be republished. (The token itself is
-guaranteed present by the `plan` job's check, not by `notify-cli`.) A CLI
+hand, not that anything needs to be republished. A CLI
 workflow consumes this to sync its artifact catalog to the new revision.
 
 ## Follow-up

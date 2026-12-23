@@ -394,17 +394,19 @@ jobs:
             printf 'validation_only=%s\n' "$VALIDATION_ONLY"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Require the CLI notification token when publishing
+      # Proves the App can still reach supabase/cli before anything is pushed:
+      # publishing without it would leave the CLI unnotified. The jobs that
+      # dispatch mint their own token, since this one is revoked with the job.
+      - name: Check the CLI can be notified when publishing
+        id: dispatch-token
         if: steps.plan.outputs.publish == 'true'
-        shell: bash
-        env:
-          NOTIFY_TOKEN_PRESENT: ${{ secrets.CLI_MIRROR_DISPATCH_TOKEN != '' }}
-        run: |
-          set -euo pipefail
-          if [[ "$NOTIFY_TOKEN_PRESENT" != "true" ]]; then
-            printf 'CLI_MIRROR_DISPATCH_TOKEN is not configured; publishing would leave the CLI unnotified\n' >&2
-            exit 1
-          fi
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: supabase
+          repositories: cli
+          permission-contents: write
 
       - name: Upload external release snapshot
         if: steps.plan.outputs.external == 'true'
@@ -796,7 +798,7 @@ jobs:
 
             gzip -dc "$(dirname "$metadata_file")/$archive" | docker load
             docker tag "$local_image" "$platform_tag"
-            docker push "$platform_tag"
+            scripts/push-image.sh "$platform_tag"
 
             digest="$(docker buildx imagetools inspect "$platform_tag" | awk '$1 == "Digest:" { print $2 }')"
             [[ "$digest" == sha256:* ]] || {
@@ -1043,11 +1045,21 @@ jobs:
           chmod +x "$RUNNER_TEMP/regctl"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
+      - name: Generate CLI dispatch token
+        id: dispatch-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: supabase
+          repositories: cli
+          permission-contents: write
+
       - name: Request and verify ECR Public mirror
         id: mirror
         shell: bash
         env:
-          MIRROR_DISPATCH_TOKEN: ${{ secrets.CLI_MIRROR_DISPATCH_TOKEN }}
+          MIRROR_DISPATCH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
           RELEASE_VERSION: ${{ needs.plan.outputs.release_version }}
           SERVICE: ${{ inputs.service }}
         run: |
@@ -1289,10 +1301,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Generate CLI dispatch token
+        id: dispatch-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: supabase
+          repositories: cli
+          permission-contents: write
+
       - name: Notify CLI repository of published release
         shell: bash
         env:
-          MIRROR_DISPATCH_TOKEN: ${{ secrets.CLI_MIRROR_DISPATCH_TOKEN }}
+          MIRROR_DISPATCH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
           RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
           RELEASE_VERSION: ${{ needs.plan.outputs.release_version }}
           REVISION: ${{ needs.plan.outputs.revision }}
@@ -1302,13 +1324,11 @@ jobs:
           set -euo pipefail
           # Reuses the dispatch repository configured for the ECR/S3 mirror
           # (scripts/ecr-mirror.ts's MIRROR_DISPATCH_REPO, default
-          # supabase/cli) and the same CLI_MIRROR_DISPATCH_TOKEN secret. This
-          # is its own job (not a step of publish-release) so that "re-run
-          # failed jobs" retries only the notification: the release already
-          # exists by the time this runs, so a failed dispatch fails this job
-          # loudly instead of silently rebuilding. The plan job already
-          # requires CLI_MIRROR_DISPATCH_TOKEN whenever publish is true, so
-          # this job has no missing-token path of its own.
+          # supabase/cli) and the same GitHub App. This is its own job (not a
+          # step of publish-release) so that "re-run failed jobs" retries only
+          # the notification: the release already exists by the time this runs,
+          # so a failed dispatch fails this job loudly instead of silently
+          # rebuilding.
           dispatch_repo="${MIRROR_DISPATCH_REPO:-supabase/cli}"
           payload="$(python3 - "$SERVICE" "$VERSION" "$REVISION" "$RELEASE_VERSION" <<'PY'
           import json
