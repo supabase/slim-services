@@ -10,7 +10,7 @@ This repo asks a simple question, on three axes:
 
 <!-- generated:release-summary:begin -->
 For the latest published Linux ARM64 release set (13 rows), upstream images
-total **3762.4 MiB** compressed; the slim set totals **792.3 MiB** (**78.9%**
+total **3762.4 MiB** compressed; the slim set totals **792.4 MiB** (**78.9%**
 smaller — exact numbers below). Every published service also has measured
 steady-state RSS and idle-CPU numbers. These isolated service smoke
 measurements do not establish complete Dockerless CLI-stack behavior or a
@@ -72,15 +72,15 @@ unavailable on Docker Hub.
 <!-- generated:results:begin -->
 | Service | Version | Upstream ARM64 | Published slim | Reduction | Idle RSS | Idle CPU | Sources |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Postgres 15 | `15.20.0.012` (all PostgreSQL extensions for the selected major, matching upstream preload configuration) | `773.0 MiB` | `133.5 MiB` | `82.7%` | `84.3 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-15.20.0.012-r0) · [report](services/postgres/REPORT.md) |
-| Postgres 17 | `17.12.0.012` (all PostgreSQL extensions for the selected major, matching upstream preload configuration) | `677.7 MiB` | `120.1 MiB` | `82.3%` | `81.7 MiB` | `0.00%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.012-r0) · [report](services/postgres/REPORT.md) |
-| Postgres OrioleDB | `17.11.0.031-orioledb` (OrioleDB 17: PG17 extensions plus orioledb; PostGIS and pgRouting are not allowlisted) | `678.4 MiB` | `120.7 MiB` | `82.2%` | `126.7 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.11.0.031-orioledb-r0) · [report](services/postgres/REPORT.md) |
+| Postgres 15 | `15.20.0.013` (all PostgreSQL extensions for the selected major, matching upstream preload configuration) | `773.0 MiB` | `133.5 MiB` | `82.7%` | `84.1 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-15.20.0.013-r0) · [report](services/postgres/REPORT.md) |
+| Postgres 17 | `17.12.0.013` (all PostgreSQL extensions for the selected major, matching upstream preload configuration) | `677.7 MiB` | `120.1 MiB` | `82.3%` | `81.3 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.013-r0) · [report](services/postgres/REPORT.md) |
+| Postgres OrioleDB | `17.11.0.032-orioledb` (OrioleDB 17: PG17 extensions plus orioledb; PostGIS and pgRouting are not allowlisted) | `678.4 MiB` | `120.7 MiB` | `82.2%` | `126.1 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.11.0.032-orioledb-r0) · [report](services/postgres/REPORT.md) |
 | PostgREST | `v16.8` | `19.5 MiB` | `6.8 MiB` | `65.2%` | `8.4 MiB` | `0.05%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.8-r0) · [report](services/postgrest/REPORT.md) |
 | PostgREST (supabase/postgrest) | `v17.2` | `24.2 MiB` | `8.8 MiB` | `63.6%` | `14.3 MiB` | `0.05%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v17.2-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.200.0` | `28.0 MiB` | `12.7 MiB` | `54.7%` | `9.9 MiB` | `0.32%` | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.196.0` | `117.2 MiB` | `24.7 MiB` | `78.9%` | `195.2 MiB` | `0.17%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.0-r0) · [report](services/realtime/REPORT.md) |
-| Storage | `v1.112.39` | `219.5 MiB` | `59.7 MiB` | `72.8%` | `195.7 MiB` | `3.49%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.39-r0) · [report](services/storage/REPORT.md) |
-| Edge Runtime | `v1.83.0` (no-AI) | `350.5 MiB` | `46.0 MiB` | `86.9%` | `18.5 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.83.0-r0) · [report](services/edge-runtime/REPORT.md) |
+| Storage | `v1.112.43` | `219.6 MiB` | `59.7 MiB` | `72.8%` | `194.3 MiB` | `3.66%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.43-r0) · [report](services/storage/REPORT.md) |
+| Edge Runtime | `v1.84.0` (no-AI) | `350.4 MiB` | `46.1 MiB` | `86.8%` | `18.1 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.84.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.21-sha-0ceff90` | `306.5 MiB` | `91.4 MiB` | `70.2%` | `265.1 MiB` | `2.71%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.21-sha-0ceff90-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.57.4` | `169.7 MiB` | `71.5 MiB` | `57.9%` | `572.2 MiB` | `0.36%` | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.57.4-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.2` | `108.8 MiB` | `58.8 MiB` | `46.0%` | `118.4 MiB` | `3.71%` | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.2-r0) · [report](services/pgmeta/REPORT.md) |
@@ -124,15 +124,15 @@ define the runtime floor.
 <!-- generated:host-native:begin -->
 | Service | Version | Archive | rootfs | Idle RSS | Idle CPU | Portable | Sources |
 |---|---:|---:|---:|---:|---:|---|---|
-| Postgres 15 | `15.20.0.012` | `122.8 MiB` | `587.8 MiB` | `113.6 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-15.20.0.012-r0) · [report](services/postgres/REPORT.md) |
-| Postgres 17 | `17.12.0.012` | `106.4 MiB` | `500.0 MiB` | `104.6 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.012-r0) · [report](services/postgres/REPORT.md) |
-| Postgres OrioleDB | `17.11.0.031-orioledb` | `106.8 MiB` | `501.3 MiB` | `212.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.11.0.031-orioledb-r0) · [report](services/postgres/REPORT.md) |
+| Postgres 15 | `15.20.0.013` | `122.8 MiB` | `587.8 MiB` | `114.0 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-15.20.0.013-r0) · [report](services/postgres/REPORT.md) |
+| Postgres 17 | `17.12.0.013` | `106.4 MiB` | `500.0 MiB` | `105.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.013-r0) · [report](services/postgres/REPORT.md) |
+| Postgres OrioleDB | `17.11.0.032-orioledb` | `106.8 MiB` | `501.3 MiB` | `211.3 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.11.0.032-orioledb-r0) · [report](services/postgres/REPORT.md) |
 | PostgREST | `v16.8` | `14.5 MiB` | `77.9 MiB` | `58.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.8-r0) · [report](services/postgrest/REPORT.md) |
 | PostgREST (supabase/postgrest) | `v17.2` | `17.3 MiB` | `87.5 MiB` | `132.7 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v17.2-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.200.0` | `9.9 MiB` | `35.6 MiB` | `30.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.196.0` | `12.4 MiB` | `50.4 MiB` | `245.3 MiB` | `0.03%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.0-r0) · [report](services/realtime/REPORT.md) |
-| Storage | `v1.112.39` | `40.7 MiB` | `171.3 MiB` | `269.2 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.39-r0) · [report](services/storage/REPORT.md) |
-| Edge Runtime | `v1.83.0` | `39.9 MiB` | `161.1 MiB` | `57.4 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.83.0-r0) · [report](services/edge-runtime/REPORT.md) |
+| Storage | `v1.112.43` | `40.7 MiB` | `171.3 MiB` | `267.6 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.43-r0) · [report](services/storage/REPORT.md) |
+| Edge Runtime | `v1.84.0` | `39.9 MiB` | `161.1 MiB` | `57.8 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.84.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.21-sha-0ceff90` | `66.3 MiB` | `291.1 MiB` | `390.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.21-sha-0ceff90-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.57.4` | `44.4 MiB` | `221.9 MiB` | `586.4 MiB` | `0.17%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.57.4-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.2` | `40.4 MiB` | `186.3 MiB` | `167.3 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.2-r0) · [report](services/pgmeta/REPORT.md) |
