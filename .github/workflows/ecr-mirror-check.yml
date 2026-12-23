@@ -62,11 +62,22 @@ jobs:
           chmod +x "$RUNNER_TEMP/regctl"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
+      - name: Generate CLI dispatch token
+        id: dispatch-token
+        if: inputs.request
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: supabase
+          repositories: cli
+          permission-contents: write
+
       - name: Compare published releases against ECR Public and S3
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MIRROR_DISPATCH_TOKEN: ${{ secrets.CLI_MIRROR_DISPATCH_TOKEN }}
+          MIRROR_DISPATCH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
           ALL_RELEASES: ${{ inputs.all_releases }}
           REQUEST: ${{ inputs.request }}
           SERVICES: ${{ inputs.services }}
