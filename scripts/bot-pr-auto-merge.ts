@@ -10,7 +10,12 @@
  */
 import { appendFileSync } from "node:fs";
 
-/** Every app minted by the credential server reviews under this login. */
+/**
+ * Every virtual app on the credential server reviews under this login, so the sweep treats any
+ * review by it as its own. This is safe only while `slim-services-bot-pr-approver`, which only
+ * `main`'s bot-pr-auto-merge.yml can mint, is the only virtual app that can review pull requests
+ * in this repository.
+ */
 export const APPROVER_LOGIN = "supabase-gh-app-delegator[bot]";
 export const BASE_BRANCH = "main";
 
@@ -21,7 +26,7 @@ const REFRESH_HEAD = "gha/refresh-release-results";
 const MAX_ACTIVITY_PAGES = 10;
 
 export interface BotFamily {
-  bot: string;
+  bot: "dependabot[bot]" | "supabase-cli-releaser[bot]";
   /** Whether the sweep approves the PR, or leaves the approval to a maintainer. */
   autoApprove: boolean;
   matches: (headRef: string) => boolean;
