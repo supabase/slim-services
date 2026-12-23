@@ -22,19 +22,19 @@ let
   # them now, already carrying the pwfile bootstrap, the shared-config hook and
   # the env-resolved bash shebang this bundle needs.
   cliScripts = ./cli;
-  dockerfile =
+  dockerfileCandidates =
     if postgres_major == "orioledb-17" then
-      if builtins.pathExists "${upstream}/Dockerfile-orioledb-17" then
-        "${upstream}/Dockerfile-orioledb-17"
-      else
-        throw "Dockerfile-orioledb-17 is required for the orioledb-17 postgres line"
-    else if builtins.pathExists "${upstream}/Dockerfile-supabase" then
-      "${upstream}/Dockerfile-supabase"
+      [ "${upstream}/Dockerfile-orioledb-17" ]
     else
-      "${upstream}/Dockerfile-${postgres_major}";
-  dockerfileText = builtins.readFile dockerfile;
-  usesIcu = lib.hasInfix "--locale-provider=icu" dockerfileText;
-  # Preload position and output_plugin_libraries vary by tag; read them from Dockerfile-orioledb-17.
+      [
+        "${upstream}/Dockerfile-supabase"
+        "${upstream}/Dockerfile-${postgres_major}"
+      ];
+  dockerfile = lib.findFirst builtins.pathExists null dockerfileCandidates;
+  # Tags that removed the Dockerfiles define the image in nix/packages/docker-image-common.nix;
+  # these defaults are its values, so an older tag with a Dockerfile keeps being read from it.
+  dockerfileText = if dockerfile == null then "" else builtins.readFile dockerfile;
+  usesIcu = dockerfile == null || lib.hasInfix "--locale-provider=icu" dockerfileText;
   orioledbPreloadFirst =
     let
       prepend = lib.hasInfix "s|'|'orioledb,|" dockerfileText;
@@ -42,6 +42,8 @@ let
     in
     if postgres_major != "orioledb-17" then
       false
+    else if dockerfile == null then
+      true
     else if prepend != append then
       prepend
     else
@@ -57,6 +59,8 @@ let
   outputPluginSetting =
     if postgres_major != "orioledb-17" then
       ""
+    else if dockerfile == null then
+      "output_plugin_libraries = 'pgoutput, test_decoding, wal2json'"
     else if outputPluginSettings != [ ] then
       builtins.head outputPluginSettings
     else if lib.hasInfix "output_plugin_libraries" dockerfileText then
