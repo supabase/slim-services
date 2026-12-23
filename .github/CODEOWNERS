@@ -1,10 +1,6 @@
 * @supabase/cli
 
-# Bot-refreshed release tables. Either owner satisfies code-owner review;
-# `supabase-oss` approves only the refresh PR, through the bot-pr-auto-merge.yml
-# sweep (scripts/bot-pr-auto-merge.ts).
-/README.md @supabase/cli @supabase-oss
-
-# Dependabot GitHub Actions bumps; `supabase-oss` approves them only through
-# the bot-pr-auto-merge.yml sweep.
-/.github/workflows/ @supabase/cli @supabase-oss
+# Bot-refreshed release tables. A path without an owner needs no code-owner
+# review, so the approver app's review lets the refresh PR merge: see
+# bot-pr-auto-merge.yml. Never list code here.
+/README.md
