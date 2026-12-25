@@ -10,7 +10,7 @@ This repo asks a simple question, on three axes:
 
 <!-- generated:release-summary:begin -->
 For the latest published Linux ARM64 release set (13 rows), upstream images
-total **3762.4 MiB** compressed; the slim set totals **792.4 MiB** (**78.9%**
+total **3767.3 MiB** compressed; the slim set totals **794.5 MiB** (**78.9%**
 smaller — exact numbers below). Every published service also has measured
 steady-state RSS and idle-CPU numbers. These isolated service smoke
 measurements do not establish complete Dockerless CLI-stack behavior or a
@@ -75,7 +75,7 @@ unavailable on Docker Hub.
 | Postgres 15 | `15.20.0.013` (all PostgreSQL extensions for the selected major, matching upstream preload configuration) | `773.0 MiB` | `133.5 MiB` | `82.7%` | `84.1 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-15.20.0.013-r0) · [report](services/postgres/REPORT.md) |
 | Postgres 17 | `17.12.0.013` (all PostgreSQL extensions for the selected major, matching upstream preload configuration) | `677.7 MiB` | `120.1 MiB` | `82.3%` | `81.3 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.013-r0) · [report](services/postgres/REPORT.md) |
 | Postgres OrioleDB | `17.11.0.032-orioledb` (OrioleDB 17: PG17 extensions plus orioledb; PostGIS and pgRouting are not allowlisted) | `678.4 MiB` | `120.7 MiB` | `82.2%` | `126.1 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.11.0.032-orioledb-r0) · [report](services/postgres/REPORT.md) |
-| PostgREST | `v16.8` | `19.5 MiB` | `6.8 MiB` | `65.2%` | `8.4 MiB` | `0.05%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.8-r0) · [report](services/postgrest/REPORT.md) |
+| PostgREST | `v18.0` | `24.4 MiB` | `8.9 MiB` | `63.5%` | `13.8 MiB` | `0.04%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v18.0-r0) · [report](services/postgrest/REPORT.md) |
 | PostgREST (supabase/postgrest) | `v17.2` | `24.2 MiB` | `8.8 MiB` | `63.6%` | `14.3 MiB` | `0.05%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v17.2-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.200.0` | `28.0 MiB` | `12.7 MiB` | `54.7%` | `9.9 MiB` | `0.32%` | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.196.0` | `117.2 MiB` | `24.7 MiB` | `78.9%` | `195.2 MiB` | `0.17%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.0-r0) · [report](services/realtime/REPORT.md) |
@@ -127,7 +127,7 @@ define the runtime floor.
 | Postgres 15 | `15.20.0.013` | `122.8 MiB` | `587.8 MiB` | `114.0 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-15.20.0.013-r0) · [report](services/postgres/REPORT.md) |
 | Postgres 17 | `17.12.0.013` | `106.4 MiB` | `500.0 MiB` | `105.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.12.0.013-r0) · [report](services/postgres/REPORT.md) |
 | Postgres OrioleDB | `17.11.0.032-orioledb` | `106.8 MiB` | `501.3 MiB` | `211.3 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgres-17.11.0.032-orioledb-r0) · [report](services/postgres/REPORT.md) |
-| PostgREST | `v16.8` | `14.5 MiB` | `77.9 MiB` | `58.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v16.8-r0) · [report](services/postgrest/REPORT.md) |
+| PostgREST | `v18.0` | `17.4 MiB` | `86.0 MiB` | `132.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v18.0-r0) · [report](services/postgrest/REPORT.md) |
 | PostgREST (supabase/postgrest) | `v17.2` | `17.3 MiB` | `87.5 MiB` | `132.7 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v17.2-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.200.0` | `9.9 MiB` | `35.6 MiB` | `30.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.196.0` | `12.4 MiB` | `50.4 MiB` | `245.3 MiB` | `0.03%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.0-r0) · [report](services/realtime/REPORT.md) |
