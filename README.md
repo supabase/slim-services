@@ -10,7 +10,7 @@ This repo asks a simple question, on three axes:
 
 <!-- generated:release-summary:begin -->
 For the latest published Linux ARM64 release set (13 rows), upstream images
-total **3776.7 MiB** compressed; the slim set totals **794.7 MiB** (**79.0%**
+total **3777.1 MiB** compressed; the slim set totals **794.7 MiB** (**79.0%**
 smaller — exact numbers below). Every published service also has measured
 steady-state RSS and idle-CPU numbers. These isolated service smoke
 measurements do not establish complete Dockerless CLI-stack behavior or a
@@ -80,7 +80,7 @@ unavailable on Docker Hub.
 | Auth | `v2.200.0` | `28.0 MiB` | `12.7 MiB` | `54.7%` | `9.9 MiB` | `0.32%` | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.196.3` | `126.1 MiB` | `24.7 MiB` | `80.4%` | `195.3 MiB` | `0.26%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.3-r0) · [report](services/realtime/REPORT.md) |
 | Storage | `v1.112.51` | `220.0 MiB` | `59.7 MiB` | `72.9%` | `196.8 MiB` | `3.57%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.51-r0) · [report](services/storage/REPORT.md) |
-| Edge Runtime | `v1.84.3` (no-AI) | `350.5 MiB` | `46.1 MiB` | `86.8%` | `18.4 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.84.3-r0) · [report](services/edge-runtime/REPORT.md) |
+| Edge Runtime | `v1.85.0` (no-AI) | `350.9 MiB` | `46.1 MiB` | `86.9%` | `18.7 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.85.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.28-sha-c1d2de3` | `306.5 MiB` | `91.6 MiB` | `70.1%` | `261.9 MiB` | `4.84%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.28-sha-c1d2de3-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.57.4` | `169.7 MiB` | `71.5 MiB` | `57.9%` | `572.2 MiB` | `0.36%` | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.57.4-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.2` | `108.8 MiB` | `58.8 MiB` | `46.0%` | `118.4 MiB` | `3.71%` | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.2-r0) · [report](services/pgmeta/REPORT.md) |
@@ -132,7 +132,7 @@ define the runtime floor.
 | Auth | `v2.200.0` | `9.9 MiB` | `35.6 MiB` | `30.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
 | Realtime | `v2.196.3` | `12.4 MiB` | `50.5 MiB` | `223.0 MiB` | `0.03%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.3-r0) · [report](services/realtime/REPORT.md) |
 | Storage | `v1.112.51` | `40.7 MiB` | `171.4 MiB` | `269.9 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.51-r0) · [report](services/storage/REPORT.md) |
-| Edge Runtime | `v1.84.3` | `39.9 MiB` | `161.1 MiB` | `57.9 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.84.3-r0) · [report](services/edge-runtime/REPORT.md) |
+| Edge Runtime | `v1.85.0` | `39.9 MiB` | `161.2 MiB` | `57.7 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.85.0-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.28-sha-c1d2de3` | `66.3 MiB` | `291.7 MiB` | `378.7 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.28-sha-c1d2de3-r0) · [report](services/studio/REPORT.md) |
 | Analytics | `v1.57.4` | `44.4 MiB` | `221.9 MiB` | `586.4 MiB` | `0.17%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/analytics-v1.57.4-r0) · [report](services/analytics/REPORT.md) |
 | PgMeta | `v1.1.2` | `40.4 MiB` | `186.3 MiB` | `167.3 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/pgmeta-v1.1.2-r0) · [report](services/pgmeta/REPORT.md) |
