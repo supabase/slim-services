@@ -78,7 +78,7 @@ unavailable on Docker Hub.
 | PostgREST | `v18.0` | `24.4 MiB` | `8.9 MiB` | `63.5%` | `13.8 MiB` | `0.04%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v18.0-r0) · [report](services/postgrest/REPORT.md) |
 | PostgREST (supabase/postgrest) | `v17.2` | `24.2 MiB` | `8.8 MiB` | `63.6%` | `14.3 MiB` | `0.05%` | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v17.2-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.200.0` | `28.0 MiB` | `12.7 MiB` | `54.7%` | `9.9 MiB` | `0.32%` | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
-| Realtime | `v2.196.2` | `126.1 MiB` | `24.7 MiB` | `80.4%` | `195.2 MiB` | `0.20%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.2-r0) · [report](services/realtime/REPORT.md) |
+| Realtime | `v2.196.3` | `126.1 MiB` | `24.7 MiB` | `80.4%` | `195.3 MiB` | `0.26%` | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.3-r0) · [report](services/realtime/REPORT.md) |
 | Storage | `v1.112.48` | `219.9 MiB` | `59.7 MiB` | `72.9%` | `196.2 MiB` | `3.48%` | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.48-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.84.3` (no-AI) | `350.5 MiB` | `46.1 MiB` | `86.8%` | `18.4 MiB` | `0.01%` | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.84.3-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.28-sha-c1d2de3` | `306.5 MiB` | `91.6 MiB` | `70.1%` | `261.9 MiB` | `4.84%` | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.28-sha-c1d2de3-r0) · [report](services/studio/REPORT.md) |
@@ -130,7 +130,7 @@ define the runtime floor.
 | PostgREST | `v18.0` | `17.4 MiB` | `86.0 MiB` | `132.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v18.0-r0) · [report](services/postgrest/REPORT.md) |
 | PostgREST (supabase/postgrest) | `v17.2` | `17.3 MiB` | `87.5 MiB` | `132.7 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/postgrest-v17.2-r0) · [report](services/postgrest/REPORT.md) |
 | Auth | `v2.200.0` | `9.9 MiB` | `35.6 MiB` | `30.1 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/auth-v2.200.0-r0) · [report](services/auth/REPORT.md) |
-| Realtime | `v2.196.2` | `12.4 MiB` | `50.4 MiB` | `237.5 MiB` | `0.10%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.2-r0) · [report](services/realtime/REPORT.md) |
+| Realtime | `v2.196.3` | `12.4 MiB` | `50.5 MiB` | `223.0 MiB` | `0.03%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/realtime-v2.196.3-r0) · [report](services/realtime/REPORT.md) |
 | Storage | `v1.112.48` | `40.7 MiB` | `171.4 MiB` | `267.8 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/storage-v1.112.48-r0) · [report](services/storage/REPORT.md) |
 | Edge Runtime | `v1.84.3` | `39.9 MiB` | `161.1 MiB` | `57.9 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/edge-runtime-v1.84.3-r0) · [report](services/edge-runtime/REPORT.md) |
 | Studio | `2026.12.28-sha-c1d2de3` | `66.3 MiB` | `291.7 MiB` | `378.7 MiB` | `0.00%` | yes | [release](https://github.com/supabase/slim-services/releases/tag/studio-2026.12.28-sha-c1d2de3-r0) · [report](services/studio/REPORT.md) |
